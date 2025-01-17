@@ -1,5 +1,15 @@
 # CS346-project
+# SUPER-COOL-PROJECT-NAME
 
+## Title
+A description of your project e.g., "an Uber-eats app for parakeets!". 
+
+## Team Details
+Team Number: 18
+Name: Arya BIGLARI a2biglar@uwaterloo.ca
+      Tsz Cheuk YUEN tc2yuen@uwaterloo.ca
+      Tsz Shun CHEUNG ts3cheun@uwaterloo.ca
+      
 
 ## Getting started
 
