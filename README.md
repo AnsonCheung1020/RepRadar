@@ -14,4 +14,5 @@ Team Number: 18
 
 ## Proposal
 [View the Project Proposal](https://git.uwaterloo.ca/tc2yuen/cs346-project/-/wikis/Project-Proposal)
+
 [View the Design Proposal](https://git.uwaterloo.ca/tc2yuen/cs346-project/-/wikis/Design-Proposal)
