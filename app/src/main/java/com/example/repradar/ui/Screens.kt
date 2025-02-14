@@ -2,19 +2,43 @@ package com.example.repradar.ui
 
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.example.repradar.ui.WelcomeBar
+import com.example.repradar.ui.Logo
+import com.example.repradar.ui.KeyboardPicker
+import com.example.repradar.ui.SearchBar
+import com.example.repradar.ui.CalendarViewComposable
 
 @Composable
 fun HomeScreen() {
-    Text(text = "Home Screen")
+    Logo()
+    WelcomeBar()
+    KeyboardPicker(
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .offset(y = 140.dp)
+    )
+    SearchBar(
+        modifier = Modifier
+            .fillMaxHeight()
+            .wrapContentHeight(Alignment.CenterVertically)
+    )
 }
 
 
 @Composable
 fun CalendarScreen() {
-    Text(text = "Calendar Screen")
-}
-
-@Composable
-fun SettingsScreen() {
-    Text(text = "Settings Screen")
+    Logo()
+    WelcomeBar()
+    CalendarViewComposable(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight()
+            .wrapContentHeight(Alignment.CenterVertically)
+            .wrapContentWidth(Alignment.CenterHorizontally)
+    )
 }
