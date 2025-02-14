@@ -8,15 +8,6 @@ fun HomeScreen() {
     Text(text = "Home Screen")
 }
 
-@Composable
-fun AnalyticsScreen() {
-    Text(text = "Analytics Screen")
-}
-
-@Composable
-fun TrackingScreen() {
-    Text(text = "Tracking Screen")
-}
 
 @Composable
 fun CalendarScreen() {
