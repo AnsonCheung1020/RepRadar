@@ -6,17 +6,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-
-
 import com.example.repradar.ui.WelcomeBar
 import com.example.repradar.ui.Logo
 import com.example.repradar.ui.KeyboardPicker
 import com.example.repradar.ui.SearchBar
-
-
 import com.example.repradar.ui.CalendarViewComposable
-
-
 
 @Composable
 fun HomeScreen() {
@@ -24,12 +18,15 @@ fun HomeScreen() {
     WelcomeBar()
     KeyboardPicker(
         modifier = Modifier
-            .fillMaxWidth() // Makes it take full width for proper centering
-            .wrapContentWidth(Alignment.CenterHorizontally) // Centers it horizontally
-            .offset(y = 140.dp) // Moves it 100dp down
+            .fillMaxWidth()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .offset(y = 140.dp)
     )
-    SearchBar(modifier = Modifier.fillMaxHeight()
-        .wrapContentHeight(Alignment.CenterVertically))
+    SearchBar(
+        modifier = Modifier
+            .fillMaxHeight()
+            .wrapContentHeight(Alignment.CenterVertically)
+    )
 }
 
 @Composable
@@ -53,9 +50,4 @@ fun CalendarScreen() {
             .wrapContentHeight(Alignment.CenterVertically)
             .wrapContentWidth(Alignment.CenterHorizontally)
     )
-}
-
-@Composable
-fun SettingsScreen() {
-    Text(text = "Settings Screen")
 }
