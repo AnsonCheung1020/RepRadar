@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "641922486772",
+    "project_id": "repreader-cs346",
+    "storage_bucket": "repreader-cs346.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:641922486772:android:208eb4cf7aacece2f4a9a1",
+        "android_client_info": {
+          "package_name": "com.example.repradar"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCFRGGUb1od8ytq8ARy612qGDm9HCBRIRY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
