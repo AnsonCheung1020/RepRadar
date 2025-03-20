@@ -31,7 +31,9 @@ data class WorkoutLog(
 )
 
 @Composable
-fun AnalyticsScreen() {
+fun AnalyticsScreen(
+    userName: String = "User"
+) {
     var searchQuery by remember { mutableStateOf("") }
     var workoutLogs by remember {
         mutableStateOf(
@@ -56,7 +58,7 @@ fun AnalyticsScreen() {
                     Icon(Icons.Default.Menu, "Menu")
                 }
                 Text(
-                    text = "Welcome Back, Pearl",
+                    text = "Welcome Back, $userName",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Medium
                 )
@@ -110,44 +112,6 @@ fun AnalyticsScreen() {
         ) { log ->
             WorkoutLogItem(log = log)
             Spacer(modifier = Modifier.height(20.dp))
-        }
-    }
-}
-
-@Composable
-fun WorkoutLogItem(log: WorkoutLog) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        elevation = CardDefaults.cardElevation(4.dp)
-    ) {
-        Row(modifier = Modifier.padding(18.dp)) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    text = log.title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = log.date,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("Duration: ${log.duration}")
-                Text("Exercises: ${log.exercises}")
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Image(
-                painter = painterResource(id = log.imageID),
-                contentDescription = "image",
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
-            )
         }
     }
 }
