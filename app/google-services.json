@@ -1,6 +1,7 @@
 {
   "project_info": {
     "project_number": "641922486772",
+    "firebase_url": "https://repreader-cs346-default-rtdb.firebaseio.com",
     "project_id": "repreader-cs346",
     "storage_bucket": "repreader-cs346.firebasestorage.app"
   },

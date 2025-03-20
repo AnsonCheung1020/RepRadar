@@ -2,11 +2,10 @@ package com.example.repradar.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
 fun SettingsScreen(
@@ -14,102 +13,58 @@ fun SettingsScreen(
     onDarkModeChange: (Boolean) -> Unit,
     fontSize: Float,
     onFontSizeChange: (Float) -> Unit,
-    modifier: Modifier = Modifier
+    onSignOut: () -> Unit = {}
 ) {
-    val smallSize = 12f
-    val mediumSize = 16f
-    val largeSize = 20f
-
     Column(
-        horizontalAlignment = Alignment.Start,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
             text = "Settings",
-            style = MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(bottom = 16.dp)
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.padding(bottom = 24.dp)
         )
+
+        // Dark mode toggle
         Row(
-            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 8.dp)
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(
-                text = "Dark Mode",
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.weight(1f)
-            )
+            Text(text = "Dark Mode")
             Switch(
                 checked = darkModeEnabled,
                 onCheckedChange = onDarkModeChange
             )
         }
-        Spacer(modifier = Modifier.height(24.dp))
-        Text(
-            text = "Font Size:",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
+
+        // Font size slider
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 8.dp)
         ) {
-            FontSizeButton(
-                label = "Small",
-                isSelected = fontSize == smallSize,
-                onClick = { onFontSizeChange(smallSize) }
-            )
-            FontSizeButton(
-                label = "Medium",
-                isSelected = fontSize == mediumSize,
-                onClick = { onFontSizeChange(mediumSize) }
-            )
-            FontSizeButton(
-                label = "Large",
-                isSelected = fontSize == largeSize,
-                onClick = { onFontSizeChange(largeSize) }
+            Text(text = "Font Size: ${fontSize.toInt()}sp")
+            Slider(
+                value = fontSize,
+                onValueChange = onFontSizeChange,
+                valueRange = 12f..24f,
+                steps = 5
             )
         }
+
+        Spacer(modifier = Modifier.weight(1f))
+
+        // Sign out button
+        Button(
+            onClick = onSignOut,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Sign Out")
+        }
     }
-}
-
-@Composable
-fun FontSizeButton(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val backgroundColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface
-    val contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-
-    Button(
-        onClick = onClick,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = backgroundColor,
-            contentColor = contentColor
-        ),
-        shape = MaterialTheme.shapes.medium,
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
-        modifier = modifier
-            .height(48.dp)
-            .width(100.dp)
-    ) {
-        Text(text = label, style = MaterialTheme.typography.labelLarge)
-    }
-}
-
-@Preview(showBackground = true)
-@Composable
-fun SettingsScreenPreview() {
-    SettingsScreen(
-        darkModeEnabled = false,
-        onDarkModeChange = {},
-        fontSize = 16f,
-        onFontSizeChange = {}
-    )
 }
