@@ -17,7 +17,9 @@ import androidx.compose.ui.text.font.FontWeight
 import kotlinx.coroutines.delay
 
 @Composable
-fun TrackingScreen() {
+fun TrackingScreen(
+    userName: String = "User"
+) {
     var timeRunning by remember { mutableStateOf(false) }
     var time by remember { mutableStateOf(0L) }
 
@@ -37,27 +39,25 @@ fun TrackingScreen() {
     ) {
         // Top Bar
         item {
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.Menu, "Menu")
-                    }
-                    Text(
-                        text = "Welcome Back, Pearl",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.Add, "Add")
-                    }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { }) {
+                    Icon(Icons.Default.Menu, "Menu")
                 }
-
+                Text(
+                    text = "Welcome Back, $userName",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                IconButton(onClick = { }) {
+                    Icon(Icons.Default.Add, "Add")
+                }
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -135,93 +135,3 @@ fun TrackingScreen() {
         }
     }
 }
-@Composable
-fun ExerciseSetSection(
-    title: String,
-    sets: List<ExerciseSet>
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium
-            )
-            IconButton(onClick = { }) {
-                Icon(Icons.Default.Add, "Add set")
-            }
-        }
-
-        sets.forEachIndexed { index, set ->
-            ExerciseSetItem(set = set, index = index)
-        }
-    }
-}
-
-@Composable
-fun ExerciseSetItem(
-    set: ExerciseSet,
-    index: Int
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (set.isWorkingSet) {
-                Text(
-                    text = "${index + 1}",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            } else {
-                Icon(
-                    Icons.Default.FitnessCenter,
-                    contentDescription = "Exercise",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-
-            Text(
-                text = "${set.weight}lbs",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = "${set.reps} reps",
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-    }
-}
-
-data class ExerciseSet(
-    val weight: String,
-    val reps: Int,
-    val isWorkingSet: Boolean = false
-)
-
-fun getWarmupSets() = listOf(
-    ExerciseSet("20", 20),
-    ExerciseSet("40", 10)
-)
-
-fun getWorkingSets() = listOf(
-    ExerciseSet("70", 10, true),
-    ExerciseSet("80", 10, true),
-    ExerciseSet("70", 10, true)
-)
