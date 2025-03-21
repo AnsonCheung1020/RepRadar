@@ -20,6 +20,7 @@ fun CalendarViewComposable(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.fillMaxWidth().padding(16.dp)
     ) {
+
         // Android's CalendarView inside Jetpack Compose
         AndroidView(
             factory = { context ->

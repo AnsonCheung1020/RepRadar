@@ -22,7 +22,7 @@ fun WelcomeBar(
 ) {
     Box(
         modifier = modifier
-            .padding(top = 70.dp, start = 10.dp)
+            .padding(top = 16.dp, start = 10.dp)
             .requiredWidth(width = 360.dp)
             .requiredHeight(height = 54.dp)
     ) {
