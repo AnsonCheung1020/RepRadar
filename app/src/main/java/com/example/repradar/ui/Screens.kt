@@ -118,7 +118,8 @@ fun HomeScreen(userSettings: UserSettings = UserSettings(),
         composable("screen1") {
             Screen1(
                 navController = navController,
-                todayTodos = todos
+                todayTodos = todos,
+                userName = userName,
             ) { newTodo ->
                 // Add new item to the existing list
                 todos = todos + newTodo

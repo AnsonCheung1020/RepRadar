@@ -595,6 +595,7 @@ import androidx.navigation.compose.composable
 fun Screen1(
     navController: NavController,
     todayTodos: List<TodoItem>,
+    userName: String,
     onAddTodo: (TodoItem) -> Unit
 ) {
     var searchQuery by remember { mutableStateOf("") }
@@ -615,7 +616,7 @@ fun Screen1(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Welcome Back!",
+                text = "Welcome Back, $userName!",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Medium
             )
@@ -714,7 +715,9 @@ fun Screen1Preview() {
 
     Screen1(
         navController = mockNavController,
-        todayTodos = mockTodos
+        todayTodos = mockTodos,
+        userName = "Pearl"
+
     ) { /* do nothing in preview */ }
 }
 
