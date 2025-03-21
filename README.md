@@ -17,7 +17,7 @@ Team Number: 18
 
 [View the Design Proposal](https://git.uwaterloo.ca/tc2yuen/cs346-project/-/wikis/Design-Proposal)
 
-[Releases](https://git.uwaterloo.ca/tc2yuen/cs346-project/-/wikis/Releases)
+[Releases](https://git.uwaterloo.ca/tc2yuen/cs346-project/-/releases)
 
 ## Meeting Minutes
 [Meeting Minutes](https://git.uwaterloo.ca/tc2yuen/cs346-project/-/wikis/Meeting-Minutes)
