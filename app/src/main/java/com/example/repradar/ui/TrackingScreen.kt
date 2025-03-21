@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/repradar/ui/TrackingScreen.kt
 package com.example.repradar.ui
 
 import androidx.compose.animation.AnimatedVisibility
@@ -14,12 +15,37 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
+import androidx.navigation.NavController
+import com.example.repradar.model.Exercise
+import com.example.repradar.model.ExerciseSet
+import com.example.repradar.model.GymRecord
+import com.example.repradar.model.SetType
+import com.example.repradar.repository.FirestoreRepository
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.get
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
-fun TrackingScreen() {
+fun TrackingScreen(navController: NavController, workoutLogId: String, firestoreRepository: FirestoreRepository = get()) {
     var timeRunning by remember { mutableStateOf(false) }
     var time by remember { mutableStateOf(0L) }
+    var workoutLog by remember { mutableStateOf<GymRecord?>(null) }
+    var showAddExerciseDialog by remember { mutableStateOf(false) }
+    var showAddSetDialog by remember { mutableStateOf(false) }
+    var currentExerciseId by remember { mutableStateOf("") }
+    val coroutineScope = rememberCoroutineScope()
+
+    fun reloadWorkoutLog() {
+        coroutineScope.launch {
+            workoutLog = firestoreRepository.getGymRecord(workoutLogId)
+        }
+    }
+
+    LaunchedEffect(workoutLogId) {
+        reloadWorkoutLog()
+    }
 
     LaunchedEffect(timeRunning) {
         if (timeRunning) {
@@ -30,6 +56,32 @@ fun TrackingScreen() {
         }
     }
 
+    if (showAddExerciseDialog) {
+        AddExerciseDialog(
+            onDismiss = { showAddExerciseDialog = false },
+            onSave = { exerciseName ->
+                coroutineScope.launch {
+                    val newExercise = Exercise(name = exerciseName, sets = listOf())
+                    firestoreRepository.addExercise(workoutLogId, newExercise)
+                    reloadWorkoutLog() // Update state
+                }
+            }
+        )
+    }
+
+    if (showAddSetDialog) {
+        AddSetDialog(
+            onDismiss = { showAddSetDialog = false },
+            onSave = { weight, reps ->
+                coroutineScope.launch {
+                    val newSet = ExerciseSet(weight = weight.toDouble(), reps = reps, setType = SetType.REGULAR_SET)
+                    firestoreRepository.addSet(workoutLogId, currentExerciseId, newSet)
+                    reloadWorkoutLog() // Update state
+                }
+            }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -37,27 +89,30 @@ fun TrackingScreen() {
     ) {
         // Top Bar
         item {
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = { }) {
-                        Icon(Icons.Default.Menu, "Menu")
-                    }
-                    Text(
-                        text = "Welcome Back, Pearl",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Medium
-                    )
-                    IconButton(onClick = { }) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(Icons.Default.ArrowBack, "Back")
+                }
+                Text(
+                    text = "Welcome Back, Pearl",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Medium
+                )
+                Row {
+                    IconButton(onClick = { showAddExerciseDialog = true }) {
                         Icon(Icons.Default.Add, "Add")
                     }
+                    IconButton(onClick = { reloadWorkoutLog() }) {
+                        Icon(Icons.Default.Refresh, "Reload")
+                    }
                 }
-
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }
@@ -90,46 +145,53 @@ fun TrackingScreen() {
         }
         // Exercise Section
         item {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    Row(
+            workoutLog?.let { log ->
+                log.exercises.forEach { exercise ->
+                    Card(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            "Dumbbell Press",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
+                        shape = RoundedCornerShape(24.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.3f)
                         )
-                        IconButton(onClick = { }) {
-                            Icon(Icons.Default.MoreVert, "More options")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    exercise.name,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                IconButton(onClick = {
+                                    currentExerciseId = exercise.id
+                                    showAddSetDialog = true
+                                }) {
+                                    Icon(Icons.Default.Add, "Add set")
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // Warm-up Sets
+                            ExerciseSetSection(
+                                title = "Warm-up set",
+                                sets = exercise.sets.filter { it.setType == SetType.WARM_UP }
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            // Working Sets
+                            ExerciseSetSection(
+                                title = "Working Set",
+                                sets = exercise.sets.filter { it.setType == SetType.REGULAR_SET }
+                            )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Warm-up Sets
-                    ExerciseSetSection(
-                        title = "Warm-up set",
-                        sets = getWarmupSets()
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Working Sets
-                    ExerciseSetSection(
-                        title = "Working Set",
-                        sets = getWorkingSets()
-                    )
                 }
             }
         }
@@ -151,7 +213,7 @@ fun ExerciseSetSection(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Medium
             )
-            IconButton(onClick = { }) {
+            IconButton(onClick = { /* Add set logic */ }) {
                 Icon(Icons.Default.Add, "Add set")
             }
         }
@@ -183,18 +245,10 @@ fun ExerciseSetItem(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (set.isWorkingSet) {
-                Text(
-                    text = "${index + 1}",
-                    style = MaterialTheme.typography.titleMedium
-                )
-            } else {
-                Icon(
-                    Icons.Default.FitnessCenter,
-                    contentDescription = "Exercise",
-                    modifier = Modifier.size(24.dp)
-                )
-            }
+            Text(
+                text = "${index + 1}",
+                style = MaterialTheme.typography.titleMedium
+            )
 
             Text(
                 text = "${set.weight}lbs",
@@ -209,19 +263,85 @@ fun ExerciseSetItem(
     }
 }
 
-data class ExerciseSet(
-    val weight: String,
-    val reps: Int,
-    val isWorkingSet: Boolean = false
-)
+@Composable
+fun AddExerciseDialog(
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var exerciseName by remember { mutableStateOf("") }
 
-fun getWarmupSets() = listOf(
-    ExerciseSet("20", 20),
-    ExerciseSet("40", 10)
-)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Add New Exercise") },
+        text = {
+            Column {
+                TextField(
+                    value = exerciseName,
+                    onValueChange = { exerciseName = it },
+                    label = { Text("Exercise Name") }
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(exerciseName)
+                    onDismiss()
+                }
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
 
-fun getWorkingSets() = listOf(
-    ExerciseSet("70", 10, true),
-    ExerciseSet("80", 10, true),
-    ExerciseSet("70", 10, true)
-)
+@Composable
+fun AddSetDialog(
+    onDismiss: () -> Unit,
+    onSave: (Int, Int) -> Unit
+) {
+    var weight by remember { mutableStateOf("") }
+    var reps by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Add New Set") },
+        text = {
+            Column {
+                TextField(
+                    value = weight,
+                    onValueChange = { weight = it },
+                    label = { Text("Weight (lbs)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                TextField(
+                    value = reps,
+                    onValueChange = { reps = it },
+                    label = { Text("Reps") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(weight.toInt(), reps.toInt())
+                    onDismiss()
+                }
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}

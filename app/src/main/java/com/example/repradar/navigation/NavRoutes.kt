@@ -3,7 +3,9 @@ package com.example.repradar.navigation
 sealed class NavRoutes(val route: String) {
     object Home : NavRoutes("home")
     object Analytics : NavRoutes("analytics")
-    object Tracking : NavRoutes("tracking")
+    object Tracking : NavRoutes("tracking/{workoutLogId}") {
+        fun createRoute(workoutLogId: String) = "tracking/$workoutLogId"
+    }
     object Calendar : NavRoutes("calendar")
     object Settings : NavRoutes("settings")
 }

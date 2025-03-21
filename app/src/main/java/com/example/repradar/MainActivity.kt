@@ -1,3 +1,4 @@
+// app/src/main/java/com/example/repradar/MainActivity.kt
 package com.example.repradar
 
 import android.os.Bundle
@@ -31,13 +32,13 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MyApp()
+            MyAppContent()
         }
     }
 }
 
 @Composable
-fun MyApp() {
+fun MyAppContent() {
     var darkModeEnabled by remember { mutableStateOf(false) }
     var fontSize by remember { mutableStateOf(16f) }
 
@@ -85,8 +86,11 @@ fun MyApp() {
                 modifier = Modifier.padding(innerPadding)
             ) {
                 composable(NavRoutes.Home.route) { HomeScreen() }
-                composable(NavRoutes.Analytics.route) { AnalyticsScreen() }
-                composable(NavRoutes.Tracking.route) { TrackingScreen() }
+                composable(NavRoutes.Analytics.route) { AnalyticsScreen(navController = navController) }
+                composable(NavRoutes.Tracking.route) { backStackEntry ->
+                    val workoutLogId = backStackEntry.arguments?.getString("workoutLogId") ?: ""
+                    TrackingScreen(navController = navController, workoutLogId = workoutLogId)
+                }
                 composable(NavRoutes.Calendar.route) { CalendarScreen() }
                 composable(NavRoutes.Settings.route) {
                     SettingsScreen(

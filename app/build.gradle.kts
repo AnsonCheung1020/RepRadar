@@ -63,6 +63,8 @@ dependencies {
     implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
     implementation(libs.androidx.material3)
+    implementation ("io.insert-koin:koin-android:3.2.0")
+    implementation ("io.insert-koin:koin-androidx-compose:3.2.0")
 
     // Add Navigation for Compose (make sure it's in your version catalog or do direct reference)
     // If not in version catalog, replace with something like:

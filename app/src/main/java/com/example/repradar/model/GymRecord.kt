@@ -36,30 +36,30 @@ data class GymRecord (
     }
 }
 data class Exercise(
-    val name: String ="",
+    val id: String = "",
+    val name: String = "",
     val type: ExerciseType = ExerciseType.WORKING_SET,
     val sets: List<ExerciseSet> = emptyList()
-
-)
-{
+) {
     fun toMap() = hashMapOf(
+        "id" to id,
         "name" to name,
         "type" to type.name,
-        "sets" to sets.map{it.toMap()}
+        "sets" to sets.map { it.toMap() }
     )
 
-    companion object{
-        fun fromMap(map:Map<String,Any>): Exercise{
-            return Exercise (
-                name = map["name"]as String,
+    companion object {
+        fun fromMap(map: Map<String, Any>): Exercise {
+            return Exercise(
+                id = map["id"] as String,
+                name = map["name"] as String,
                 type = ExerciseType.valueOf(map["type"] as String),
-                sets = (map["sets"] as List<HashMap<String, Any>>).map{
+                sets = (map["sets"] as List<HashMap<String, Any>>).map {
                     ExerciseSet.fromMap(it)
                 }
             )
         }
     }
-
 }
 
 

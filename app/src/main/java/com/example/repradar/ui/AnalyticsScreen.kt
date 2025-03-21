@@ -9,6 +9,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -21,25 +23,44 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import com.example.repradar.R
-
-data class WorkoutLog(
-    val title: String,
-    val duration: String,
-    val exercises: Int,
-    val date: String,
-    val imageID: Int
-)
-
+import com.example.repradar.model.GymRecord
+import com.example.repradar.repository.FirestoreRepository
+import kotlinx.coroutines.launch
+import org.koin.androidx.compose.get
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.navigation.NavController
+import androidx.navigation.compose.rememberNavController
+import com.example.repradar.navigation.NavRoutes
+import androidx.compose.foundation.clickable
 @Composable
-fun AnalyticsScreen() {
+fun AnalyticsScreen(firestoreRepository: FirestoreRepository = get(), navController: NavController = rememberNavController()) {
     var searchQuery by remember { mutableStateOf("") }
-    var workoutLogs by remember {
-        mutableStateOf(
-            listOf(
-                WorkoutLog("Push Day", "60-75minutes", 5, "2025-2-08", R.drawable.push),
-                WorkoutLog("Pull Day", "60-75minutes", 5, "2025-2-09", R.drawable.pull),
-                WorkoutLog("Leg Day", "60-75minutes", 5, "2025-2-10", R.drawable.leg),
-            )
+    val workoutLogs = remember { mutableStateListOf<GymRecord>() }
+    var showDialog by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
+
+    fun refreshWorkoutLogs() {
+        coroutineScope.launch {
+            val updatedLogs = firestoreRepository.getUserRecords("userId")
+            workoutLogs.clear()
+            workoutLogs.addAll(updatedLogs)
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        refreshWorkoutLogs()
+    }
+
+    if (showDialog) {
+        AddRecordDialog(
+            onDismiss = { showDialog = false },
+            onSave = { newRecord ->
+                coroutineScope.launch {
+                    firestoreRepository.addGymRecord(newRecord)
+                    refreshWorkoutLogs()
+                }
+            }
         )
     }
 
@@ -60,8 +81,11 @@ fun AnalyticsScreen() {
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Medium
                 )
-                IconButton(onClick = { }) {
+                IconButton(onClick = { showDialog = true }) {
                     Icon(Icons.Default.Add, "Add")
+                }
+                IconButton(onClick = { refreshWorkoutLogs() }) {
+                    Icon(Icons.Default.Refresh, "Refresh")
                 }
             }
         }
@@ -80,21 +104,6 @@ fun AnalyticsScreen() {
                         unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                     )
                 )
-                IconButton(onClick = {
-                    val newLog = WorkoutLog(
-                        title = "New Log",
-                        duration = "60-75minutes",
-                        exercises = 5,
-                        date = "2025-2-11",
-                        imageID = R.drawable.push
-                    )
-                    workoutLogs = workoutLogs + newLog
-                }) {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add new workout log",
-                    )
-                }
             }
         }
 
@@ -104,20 +113,85 @@ fun AnalyticsScreen() {
 
         items(
             items = workoutLogs.filter {
-                it.title.contains(searchQuery, ignoreCase = true)
+                it.trainingType.contains(searchQuery, ignoreCase = true)
             },
-            key = { it.title }
+            key = { it.id }
         ) { log ->
-            WorkoutLogItem(log = log)
+            WorkoutLogItem(
+                log = log,
+                onDelete = { recordId ->
+                    coroutineScope.launch {
+                        firestoreRepository.deleteRecord(recordId)
+                        refreshWorkoutLogs() // Refresh the list
+                    }
+                },
+                onClick = {
+                    navController.navigate(NavRoutes.Tracking.createRoute(log.id))
+                }
+            )
             Spacer(modifier = Modifier.height(20.dp))
         }
     }
 }
 
 @Composable
-fun WorkoutLogItem(log: WorkoutLog) {
+fun AddRecordDialog(
+    onDismiss: () -> Unit,
+    onSave: (GymRecord) -> Unit
+) {
+    var trainingType by remember { mutableStateOf("") }
+    var duration by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = "Add New Record") },
+        text = {
+            Column {
+                TextField(
+                    value = trainingType,
+                    onValueChange = { trainingType = it },
+                    label = { Text("Training Type") }
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                TextField(
+                    value = duration,
+                    onValueChange = { duration = it },
+                    label = { Text("Duration (minutes)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val newRecord = GymRecord(
+                        userId = "userId", // Replace with actual user ID
+                        trainingType = trainingType,
+                        duration = duration.toLong(),
+                        exercises = listOf() // Add default exercises if needed
+                    )
+                    onSave(newRecord)
+                    onDismiss()
+                }
+            ) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            Button(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        }
+    )
+}
+
+@Composable
+fun WorkoutLogItem(log: GymRecord, onDelete: (String) -> Unit, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable { onClick() },
         elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Row(modifier = Modifier.padding(18.dp)) {
@@ -126,28 +200,23 @@ fun WorkoutLogItem(log: WorkoutLog) {
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = log.title,
+                    text = log.trainingType,
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = log.date,
+                    text = log.date.toDate().toString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Duration: ${log.duration}")
-                Text("Exercises: ${log.exercises}")
+                Text("Duration: ${log.duration} minutes")
+                Text("Exercises: ${log.exercises.size}")
             }
             Spacer(modifier = Modifier.width(16.dp))
-            Image(
-                painter = painterResource(id = log.imageID),
-                contentDescription = "image",
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
-            )
+            IconButton(onClick = { onDelete(log.id) }) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete")
+            }
         }
     }
 }
