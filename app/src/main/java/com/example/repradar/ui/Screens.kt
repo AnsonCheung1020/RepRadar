@@ -12,6 +12,8 @@ import com.example.repradar.ui.WelcomeBar
 import com.example.repradar.ui.Logo
 import com.example.repradar.ui.KeyboardPicker
 import com.example.repradar.ui.SearchBar
+import com.example.repradar.ui.ToDoTask1
+import com.example.repradar.ui.Add
 
 
 import com.example.repradar.ui.CalendarViewComposable
@@ -28,8 +30,18 @@ fun HomeScreen() {
             .wrapContentWidth(Alignment.CenterHorizontally) // Centers it horizontally
             .offset(y = 140.dp) // Moves it 100dp down
     )
-    SearchBar(modifier = Modifier.fillMaxHeight()
-        .wrapContentHeight(Alignment.CenterVertically))
+    SearchBar(modifier = Modifier.fillMaxWidth()
+        .wrapContentWidth(Alignment.CenterHorizontally)
+        .offset(y=410.dp))
+    ToDoTask1(modifier = Modifier.fillMaxWidth()
+        .wrapContentWidth(Alignment.CenterHorizontally)
+        .offset(y=480.dp))
+    Add(modifier = Modifier.fillMaxWidth()
+        .fillMaxHeight()
+        .wrapContentWidth(Alignment.End)
+        .wrapContentHeight(Alignment.Bottom)
+        .padding(10.dp)
+    )
 }
 
 @Composable

@@ -16,9 +16,104 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.Image
-//import androidx.compose.foundation.layout.FlowRowScopeInstance.align
+import androidx.compose.ui.graphics.ColorFilter
 import com.example.repradar.R
 import androidx.compose.ui.layout.ContentScale
+
+@Composable
+fun Add(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(id = R.drawable.add),
+        contentDescription = "add",
+        colorFilter = ColorFilter.tint(Color(0xff1d1b20)),
+        modifier = modifier
+            .requiredSize(size = 60.dp))
+}
+
+@Preview(widthDp = 60, heightDp = 60)
+@Composable
+private fun AddPreview() {
+    Add(Modifier)
+}
+
+@Composable
+fun ToDoTask1(modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .requiredWidth(width = 360.dp)
+            .requiredHeight(height = 131.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .clip(shape = RoundedCornerShape(20.dp))
+                .background(color = Color(0xfff6f7fb).copy(alpha = 0.5f)))
+        Text(
+            text = "Daily workout",
+            color = Color(0xff2c2543),
+            lineHeight = 1.sp,
+            style = TextStyle(
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold),
+            modifier = Modifier
+                .align(alignment = Alignment.CenterStart)
+                .offset(x = 0.dp,
+                    y = (-40.5).dp)
+                .fillMaxWidth())
+
+        Text(
+            text = "9:00 AM",
+            color = Color(0xff2c2543),
+            textAlign = TextAlign.End,
+            lineHeight = 1.sp,
+            style = TextStyle(
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium),
+            modifier = Modifier
+                .align(alignment = Alignment.CenterStart)
+                .offset(x = 0.dp,
+                    y = (-33.5).dp)
+                .fillMaxWidth())
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(start = 23.225807189941406.dp,
+                    end = 309.67741775512695.dp,
+                    top = 17.46666717529297.dp,
+                    bottom = 82.96666526794434.dp)
+        ) {
+
+
+            Text(
+                text = "🏋🏻‍♀️",
+                color = Color(0xfff8d57e),
+                lineHeight = 0.94.sp,
+                style = TextStyle(
+                    fontSize = 16.sp),
+                modifier = Modifier
+                    .align(alignment = Alignment.CenterStart)
+                    .offset(x = 0.dp,
+                        y = 40.dp)
+                    .fillMaxWidth())
+        }
+        Text(
+            text = "Customized gym plan\n",
+            color = Color.Black,
+            lineHeight = 1.sp,
+            style = TextStyle(
+                fontSize = 14.sp),
+            modifier = Modifier
+                .align(alignment = Alignment.TopStart)
+                .offset(x = 60.dp,
+                    y = 65.dp))
+    }
+}
+
+@Preview(widthDp = 360, heightDp = 131)
+@Composable
+private fun ToDoTask1Preview() {
+    ToDoTask1(Modifier)
+}
 
 @Composable
 fun SearchBar(modifier: Modifier = Modifier) {
