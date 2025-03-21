@@ -6,58 +6,34 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-
-
-import com.example.repradar.ui.WelcomeBar
-import com.example.repradar.ui.Logo
-import com.example.repradar.ui.KeyboardPicker
-import com.example.repradar.ui.SearchBar
-import com.example.repradar.ui.ToDoTask1
-import com.example.repradar.ui.Add
-
-
-import com.example.repradar.ui.CalendarViewComposable
-
-
+import com.example.repradar.settings.UserSettings
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    userSettings: UserSettings = UserSettings(),
+    userName: String = "User"
+) {
     Logo()
-    WelcomeBar()
+    WelcomeBar(userName = userName)
     KeyboardPicker(
         modifier = Modifier
-            .fillMaxWidth() // Makes it take full width for proper centering
-            .wrapContentWidth(Alignment.CenterHorizontally) // Centers it horizontally
-            .offset(y = 140.dp) // Moves it 100dp down
+            .fillMaxWidth()
+            .wrapContentWidth(Alignment.CenterHorizontally)
+            .offset(y = 140.dp)
     )
-    SearchBar(modifier = Modifier.fillMaxWidth()
-        .wrapContentWidth(Alignment.CenterHorizontally)
-        .offset(y=410.dp))
-    ToDoTask1(modifier = Modifier.fillMaxWidth()
-        .wrapContentWidth(Alignment.CenterHorizontally)
-        .offset(y=480.dp))
-    Add(modifier = Modifier.fillMaxWidth()
-        .fillMaxHeight()
-        .wrapContentWidth(Alignment.End)
-        .wrapContentHeight(Alignment.Bottom)
-        .padding(10.dp)
+    SearchBar(
+        modifier = Modifier
+            .fillMaxHeight()
+            .wrapContentHeight(Alignment.CenterVertically)
     )
 }
 
 @Composable
-fun AnalyticsScreen() {
-    Text(text = "Analytics Screen")
-}
-
-@Composable
-fun TrackingScreen() {
-    Text(text = "Tracking Screen")
-}
-
-@Composable
-fun CalendarScreen() {
+fun CalendarScreen(
+    userName: String = "User"
+) {
     Logo()
-    WelcomeBar()
+    WelcomeBar(userName = userName)
     CalendarViewComposable(
         modifier = Modifier
             .fillMaxWidth()
@@ -65,9 +41,4 @@ fun CalendarScreen() {
             .wrapContentHeight(Alignment.CenterVertically)
             .wrapContentWidth(Alignment.CenterHorizontally)
     )
-}
-
-@Composable
-fun SettingsScreen() {
-    Text(text = "Settings Screen")
 }

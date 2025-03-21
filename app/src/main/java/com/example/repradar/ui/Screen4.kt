@@ -42,4 +42,3 @@ fun CalendarViewComposable(modifier: Modifier = Modifier) {
         Text(text = "To-do:")
     }
 }
-
