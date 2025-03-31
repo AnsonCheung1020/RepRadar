@@ -10,6 +10,8 @@ import kotlinx.coroutines.tasks.await
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import com.google.firebase.Timestamp
+
 
 class TodoViewModel : ViewModel() {
     private val db = FirebaseFirestore.getInstance()
@@ -33,7 +35,12 @@ class TodoViewModel : ViewModel() {
                     return@addSnapshotListener
                 }
 
-                val items = snapshot.documents.mapNotNull { it.toObject(TodoItem::class.java) }
+                val items = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject(TodoItem::class.java)?.copy(
+                        completedAt = doc.getTimestamp("completedAt") // ✅ Parse from Firestore
+                    )
+                }
+
                 todos.clear()
                 todos.addAll(items)
             }
@@ -56,6 +63,8 @@ class TodoViewModel : ViewModel() {
 
     fun markTodoDone(todo: TodoItem) {
         val userId = auth.currentUser?.uid ?: return
+        val now = Timestamp.now()
+
         val query = db.collection("todos")
             .whereEqualTo("userId", userId)
             .whereEqualTo("title", todo.title)
@@ -66,13 +75,19 @@ class TodoViewModel : ViewModel() {
             try {
                 val result = query.get().await()
                 for (doc in result.documents) {
-                    doc.reference.update("done", true)
+                    doc.reference.update(
+                        mapOf(
+                            "done" to true,
+                            "completedAt" to now // ✅ Record when the task was marked done
+                        )
+                    )
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
     }
+
 
 
     fun deleteTodo(todo: TodoItem) {

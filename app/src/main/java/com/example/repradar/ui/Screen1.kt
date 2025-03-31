@@ -31,6 +31,7 @@ fun Screen1(
     val todos = todoViewModel.todos
 
     val filteredTodos = todos
+        .filter { !it.done }
         .filter {
             it.title.contains(searchQuery, ignoreCase = true) ||
                     it.description.contains(searchQuery, ignoreCase = true)
@@ -156,8 +157,7 @@ fun Screen1(
 
 @Composable
 fun TodoItemCard(todo: TodoItem) {
-    val background = if (todo.done) Color(0xFFE0E0E0) else Color(0xFFF5F5F5)
-    val textDecoration = if (todo.done) TextDecoration.LineThrough else null
+    val background = Color(0xFFF5F5F5)
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -169,19 +169,16 @@ fun TodoItemCard(todo: TodoItem) {
                 todo.title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                textDecoration = textDecoration
             )
             Text(
                 todo.description,
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.Gray,
-                textDecoration = textDecoration
             )
             Text(
                 todo.time,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
-                textDecoration = textDecoration
             )
         }
     }

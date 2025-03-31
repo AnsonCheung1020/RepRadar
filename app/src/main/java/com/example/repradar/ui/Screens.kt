@@ -16,18 +16,23 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.repradar.settings.UserSettings
 import com.example.repradar.ui.TodoViewModel
 import androidx.compose.ui.Alignment
-
+import com.google.firebase.Timestamp
 
 // ------------------------------
 // Data class representing a To-Do item (Firestore-compatible)
 // ------------------------------
+
+
 data class TodoItem(
     val title: String = "",
     val description: String = "",
     val time: String = "",
+    val done: Boolean = false,
     val userId: String = "",
-    val done: Boolean = false
+    val id: String = "",
+    val completedAt: Timestamp? = null // ✅ NEW FIELD
 )
+
 
 // ------------------------------
 // HomeScreen with NavHost & ViewModel
