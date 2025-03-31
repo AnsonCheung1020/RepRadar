@@ -1,105 +1,86 @@
 package com.example.repradar.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.material3.*
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.*
 import androidx.navigation.NavController
 import androidx.navigation.compose.composable
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.Alignment
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.repradar.settings.UserSettings
+import com.example.repradar.ui.TodoViewModel
+import androidx.compose.ui.Alignment
 
 
 // ------------------------------
-// Data class representing a To-Do item
+// Data class representing a To-Do item (Firestore-compatible)
 // ------------------------------
 data class TodoItem(
-    val title: String,
-    val description: String,
-    val time: String
+    val title: String = "",
+    val description: String = "",
+    val time: String = "",
+    val userId: String = "",
+    val done: Boolean = false
 )
 
 // ------------------------------
-// HomeScreen with NavHost
+// HomeScreen with NavHost & ViewModel
 // ------------------------------
 @Composable
-fun HomeScreen(userSettings: UserSettings = UserSettings(),
-    userName: String = "User") {
-    // Create a NavController instance
-
-
+fun HomeScreen(
+    userSettings: UserSettings = UserSettings(),
+    userName: String = "User"
+) {
     val navController = rememberNavController()
+    val todoViewModel: TodoViewModel = viewModel()
 
-    // Maintain a list of todos in a state variable
-    var todos by remember {
-        mutableStateOf(
-            listOf(
-                TodoItem("Buy Groceries", "Milk, eggs, and bread", "10:00 AM"),
-                TodoItem("Workout", "Go to the gym for 1 hour", "12:00 PM"),
-                TodoItem("Meeting with Team", "Discuss project updates", "3:00 PM"),
-                TodoItem("Read Book", "Read 20 pages of a novel", "6:00 PM"),
-                TodoItem("Dinner with Family", "Restaurant reservation", "8:00 PM"),
-                TodoItem("Morning Run", "Run 5km around the park", "6:30 AM"),
-                TodoItem("Email Clients", "Send updates to all clients", "9:00 AM"),
-                TodoItem("Code Review", "Review PRs and suggest improvements", "11:00 AM"),
-                TodoItem("Lunch Break", "Healthy meal with a smoothie", "1:00 PM"),
-                TodoItem("Write Blog", "Compose a new blog post about Compose", "2:00 PM"),
-                TodoItem("Yoga Session", "Relaxing yoga for flexibility", "4:30 PM"),
-                TodoItem("Grocery Restock", "Buy vegetables and fruits", "5:30 PM"),
-                TodoItem("Call Mom", "Check in and catch up on life", "7:00 PM"),
-                TodoItem("Netflix & Chill", "Watch the latest TV series", "9:30 PM"),
-                TodoItem("Plan Tomorrow", "Create a to-do list for the next day", "10:30 PM"),
-                TodoItem("Meditation", "5-minute mindfulness session", "11:00 PM"),
-                TodoItem("Hydration Reminder", "Drink at least 8 glasses of water", "Throughout the day"),
-                TodoItem("Fix Bug #102", "Resolve UI glitch in the settings screen", "2:30 PM"),
-                TodoItem("Design Mockups", "Create wireframes for new app feature", "5:00 PM"),
-                TodoItem("Car Wash", "Clean the car and vacuum the interior", "3:30 PM"),
-                TodoItem("Online Course", "Complete a module in the Kotlin course", "8:00 AM"),
-                TodoItem("Submit Report", "Finalize and submit the quarterly report", "9:45 AM"),
-                TodoItem("Team Standup", "Daily sync with the development team", "10:15 AM"),
-                TodoItem("Practice Guitar", "Learn a new chord progression", "7:30 PM"),
-                TodoItem("Cook Dinner", "Try a new recipe for tonight", "8:15 PM"),
-                TodoItem("Update Resume", "Add recent projects and skills", "11:45 AM")
-            )
-        )
-    }
-
-    // NavHost defines all the "routes" for your app
     NavHost(navController = navController, startDestination = "screen1") {
-        // 1) Main list screen
         composable("screen1") {
             Screen1(
                 navController = navController,
-                todayTodos = todos,
                 userName = userName,
-            ) { newTodo ->
-                // Add new item to the existing list
-                todos = todos + newTodo
-            }
+                todoViewModel = todoViewModel
+            )
         }
-        // 2) Add-todo screen
+
         composable("add_todo") {
-            AddTodoScreen(navController) { newTodo ->
-                todos = todos + newTodo
-            }
+            AddTodoScreen(
+                navController = navController,
+                todoViewModel = todoViewModel
+            )
         }
     }
 }
 
 // ------------------------------
-// AddTodoScreen for creating a new to-do item
+// Add-todo screen with time dropdown
 // ------------------------------
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTodoScreen(
     navController: NavController,
-    onTodoAdded: (TodoItem) -> Unit
+    todoViewModel: TodoViewModel = viewModel()
 ) {
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var time by remember { mutableStateOf("") }
+    var isSaving by remember { mutableStateOf(false) }
+
+    val timeOptions = remember {
+        buildList {
+            for (hour in 0..23) {
+                add(String.format("%02d:00", hour))
+                add(String.format("%02d:30", hour))
+            }
+        }
+    }
+    var expanded by remember { mutableStateOf(false) }
 
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
@@ -127,12 +108,43 @@ fun AddTodoScreen(
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        TextField(
-            value = time,
-            onValueChange = { time = it },
-            label = { Text("Time") },
-            modifier = Modifier.fillMaxWidth()
-        )
+        // Time Dropdown
+        ExposedDropdownMenuBox(
+            expanded = expanded,
+            onExpandedChange = { expanded = !expanded }
+        ) {
+            TextField(
+                value = time,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Time") },
+                trailingIcon = {
+                    ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded)
+                },
+                modifier = Modifier
+                    .menuAnchor()
+                    .fillMaxWidth(),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+
+            ExposedDropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false }
+            ) {
+                timeOptions.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option) },
+                        onClick = {
+                            time = option
+                            expanded = false
+                        }
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.height(16.dp))
 
@@ -143,24 +155,26 @@ fun AddTodoScreen(
             Button(onClick = { navController.popBackStack() }) {
                 Text("Cancel")
             }
+
             Button(
                 onClick = {
-                    // Validate fields before adding
                     if (title.isNotEmpty() && description.isNotEmpty() && time.isNotEmpty()) {
-                        onTodoAdded(TodoItem(title, description, time))
-                        // Navigate back to Screen1
+                        isSaving = true
+                        val newTodo = TodoItem(title, description, time)
+                        todoViewModel.addTodo(newTodo)
                         navController.popBackStack()
                     }
-                }
+                },
+                enabled = !isSaving
             ) {
-                Text("Save")
+                Text(if (isSaving) "Saving..." else "Save")
             }
         }
     }
 }
 
 // ------------------------------
-// Preview for the entire NavHost
+// Preview (only shows static UI)
 // ------------------------------
 @Preview(showBackground = true)
 @Composable
@@ -168,14 +182,15 @@ fun HomeScreenPreview() {
     HomeScreen()
 }
 
-
-
+// ------------------------------
+// Optional calendar screen
+// ------------------------------
 @Composable
 fun CalendarScreen(userName: String = "User") {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(16.dp), // Padding applied once here
+            .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         WelcomeBar(userName = userName)
@@ -187,4 +202,3 @@ fun CalendarScreen(userName: String = "User") {
         )
     }
 }
-

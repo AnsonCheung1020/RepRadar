@@ -1,41 +1,51 @@
+@file:OptIn(ExperimentalMaterial3Api::class)
 package com.example.repradar.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.*
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
+import androidx.compose.ui.text.style.TextDecoration
 
-// ------------------------------
-// Screen1: Main to-do list screen
-// ------------------------------
+
+import com.example.repradar.ui.TodoViewModel
+
 @Composable
 fun Screen1(
     navController: NavController,
-    todayTodos: List<TodoItem>,
     userName: String,
-    onAddTodo: (TodoItem) -> Unit
+    todoViewModel: TodoViewModel = viewModel()
 ) {
     var searchQuery by remember { mutableStateOf("") }
+    val todos = todoViewModel.todos
 
-    // Filtered list based on search query
-    val filteredTodos = todayTodos.filter {
-        it.title.contains(searchQuery, ignoreCase = true) ||
-                it.description.contains(searchQuery, ignoreCase = true)
-    }
+    val filteredTodos = todos
+        .filter {
+            it.title.contains(searchQuery, ignoreCase = true) ||
+                    it.description.contains(searchQuery, ignoreCase = true)
+        }
+        .sortedBy {
+            try {
+                val parts = it.time.split(":")
+                val hour = parts[0].toIntOrNull() ?: 0
+                val minute = parts[1].toIntOrNull() ?: 0
+                hour * 60 + minute
+            } catch (e: Exception) {
+                Int.MAX_VALUE // Push invalid or empty times to the bottom
+            }
+        }
+
 
     Column(modifier = Modifier.padding(16.dp)) {
         // Top Row: Welcome Bar
@@ -46,13 +56,15 @@ fun Screen1(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            WelcomeBar(userName = userName, modifier = Modifier
-                .requiredWidth(width = 360.dp)
-                .requiredHeight(height = 54.dp))
-
+            WelcomeBar(
+                userName = userName,
+                modifier = Modifier
+                    .requiredWidth(360.dp)
+                    .requiredHeight(54.dp)
+            )
         }
 
-        // Search Bar
+        // Search Bar + Add Button
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -70,9 +82,7 @@ fun Screen1(
                     unfocusedContainerColor = MaterialTheme.colorScheme.surface,
                 )
             )
-            // The + button to add a new todo
             IconButton(onClick = {
-                // Navigate to AddTodoScreen
                 navController.navigate("add_todo")
             }) {
                 Icon(Icons.Default.Add, contentDescription = "Add new task")
@@ -81,7 +91,6 @@ fun Screen1(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Today's To-Do List Title
         Text(
             text = "Today's Tasks",
             style = MaterialTheme.typography.titleMedium,
@@ -89,64 +98,91 @@ fun Screen1(
             modifier = Modifier.padding(bottom = 8.dp)
         )
 
-        // Display filtered tasks in a LazyColumn
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(filteredTodos) { todo ->
-                TodoItemCard(todo)
+            items(filteredTodos, key = { it.hashCode() }) { todo ->
+                val dismissState = rememberDismissState()
+
+                // Handle swipe actions
+                if (dismissState.isDismissed(DismissDirection.EndToStart)) {
+                    todoViewModel.deleteTodo(todo)
+                } else if (dismissState.isDismissed(DismissDirection.StartToEnd) && !todo.done) {
+                    todoViewModel.markTodoDone(todo)
+                }
+
+                // Disable swipe right if already done
+                val allowedDirections = if (todo.done) {
+                    setOf(DismissDirection.EndToStart) // only allow delete
+                } else {
+                    setOf(DismissDirection.StartToEnd, DismissDirection.EndToStart)
+                }
+
+                SwipeToDismiss(
+                    state = dismissState,
+                    directions = allowedDirections,
+                    background = {
+                        val direction = dismissState.dismissDirection
+                        val bgColor = when (direction) {
+                            DismissDirection.StartToEnd -> Color(0xFF81C784)
+                            DismissDirection.EndToStart -> Color(0xFFE57373)
+                            else -> Color.Transparent
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(bgColor)
+                                .padding(horizontal = 20.dp),
+                            contentAlignment = if (direction == DismissDirection.StartToEnd)
+                                Alignment.CenterStart else Alignment.CenterEnd
+                        ) {
+                            Text(
+                                text = if (direction == DismissDirection.StartToEnd) "✓ Done" else "🗑 Delete",
+                                color = Color.White,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    },
+                    dismissContent = {
+                        TodoItemCard(todo)
+                    }
+                )
+
                 Spacer(modifier = Modifier.height(10.dp))
             }
         }
+
     }
 }
 
-// ------------------------------
-// A single to-do item card
-// ------------------------------
 @Composable
 fun TodoItemCard(todo: TodoItem) {
+    val background = if (todo.done) Color(0xFFE0E0E0) else Color(0xFFF5F5F5)
+    val textDecoration = if (todo.done) TextDecoration.LineThrough else null
+
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5)),
+        colors = CardDefaults.cardColors(containerColor = background),
         elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 todo.title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                textDecoration = textDecoration
             )
             Text(
                 todo.description,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.Gray
+                color = Color.Gray,
+                textDecoration = textDecoration
             )
             Text(
                 todo.time,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.primary,
+                textDecoration = textDecoration
             )
         }
     }
 }
-
-// ------------------------------
-// Preview just for Screen1 alone
-// (Requires a mock NavController & list)
-// ------------------------------
-@Preview(showBackground = true)
-@Composable
-fun Screen1Preview() {
-    val mockNavController = rememberNavController()
-    val mockTodos = listOf(
-        TodoItem("Buy Groceries", "Milk, eggs, and bread", "10:00 AM"),
-        TodoItem("Workout", "Go to the gym for 1 hour", "12:00 PM")
-    )
-
-    Screen1(
-        navController = mockNavController,
-        todayTodos = mockTodos,
-        userName = "Pearl"
-
-    ) { /* do nothing in preview */ }
-}
-
