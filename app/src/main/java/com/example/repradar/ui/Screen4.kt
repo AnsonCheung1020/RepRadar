@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.firebase.auth.FirebaseAuth
+import java.text.SimpleDateFormat
 import java.util.*
 
 @Composable
@@ -23,38 +24,33 @@ fun CalendarViewComposable(
 ) {
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
-    // Step 1: Get today’s date as a string
-    val calendar = Calendar.getInstance()
-    val today = remember {
-        "%04d-%02d-%02d".format(
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH) + 1,
-            calendar.get(Calendar.DAY_OF_MONTH)
+    // Helper to format date
+    fun getFormattedDate(cal: Calendar): String {
+        return "%04d-%02d-%02d".format(
+            cal.get(Calendar.YEAR),
+            cal.get(Calendar.MONTH) + 1,
+            cal.get(Calendar.DAY_OF_MONTH)
         )
     }
 
-    var selectedDate by remember { mutableStateOf("") }  // initially empty, will be set in LaunchedEffect
+    // Initialize selectedDate with today's date
+    val today = remember { Calendar.getInstance() }
+    var selectedDate by remember { mutableStateOf(getFormattedDate(today)) }
 
-    // Step 2: Trigger initial state and fetch data
+    // Fetch todos on first launch
     LaunchedEffect(Unit) {
-        selectedDate = today // ✅ Force recomposition with today as default
         todoViewModel.fetchTodos()
     }
 
-    // Step 3: Read todos from ViewModel
     val todos = todoViewModel.todos
 
-    // Step 4: Filter completed todos for the selected date and current user
     val completedTodosOnDate = remember(selectedDate, todos) {
         todos.filter { it.done && it.userId == currentUserId && it.completedAt != null }
             .filter {
-                val cal = Calendar.getInstance().apply { time = it.completedAt!!.toDate() }
-                val todoDate = "%04d-%02d-%02d".format(
-                    cal.get(Calendar.YEAR),
-                    cal.get(Calendar.MONTH) + 1,
-                    cal.get(Calendar.DAY_OF_MONTH)
-                )
-                todoDate == selectedDate
+                val cal = Calendar.getInstance().apply {
+                    time = it.completedAt!!.toDate()
+                }
+                getFormattedDate(cal) == selectedDate
             }
             .sortedBy {
                 try {
@@ -68,7 +64,6 @@ fun CalendarViewComposable(
             }
     }
 
-    // Step 5: UI
     LazyColumn(
         modifier = modifier
             .fillMaxSize()
@@ -79,12 +74,16 @@ fun CalendarViewComposable(
             AndroidView(
                 factory = { context ->
                     CalendarView(context).apply {
-                        val cal = Calendar.getInstance()
-                        date = cal.timeInMillis // ✅ Show today by default
-
                         setOnDateChangeListener { _, year, month, dayOfMonth ->
                             selectedDate = "%04d-%02d-%02d".format(year, month + 1, dayOfMonth)
                         }
+                    }
+                },
+                update = { calendarView ->
+                    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+                    val date = sdf.parse(selectedDate)
+                    if (date != null) {
+                        calendarView.date = date.time
                     }
                 },
                 modifier = Modifier.fillMaxWidth()
@@ -93,7 +92,7 @@ fun CalendarViewComposable(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = if (selectedDate.isNotEmpty()) "Selected Date: $selectedDate" else "No date selected"
+                text = "Selected Date: $selectedDate"
             )
 
             Spacer(modifier = Modifier.height(12.dp))
