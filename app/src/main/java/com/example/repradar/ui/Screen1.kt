@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
+import com.google.firebase.auth.FirebaseAuth
 import androidx.compose.ui.text.style.TextDecoration
 
 
@@ -27,10 +28,12 @@ fun Screen1(
     userName: String,
     todoViewModel: TodoViewModel = viewModel()
 ) {
+    val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
     var searchQuery by remember { mutableStateOf("") }
     val todos = todoViewModel.todos
 
     val filteredTodos = todos
+        .filter{it.userId == userId}
         .filter { !it.done }
         .filter {
             it.title.contains(searchQuery, ignoreCase = true) ||
@@ -100,7 +103,7 @@ fun Screen1(
         )
 
         LazyColumn(modifier = Modifier.fillMaxSize()) {
-            items(filteredTodos, key = { it.hashCode() }) { todo ->
+            items(filteredTodos, key = { it.id }) { todo ->
                 val dismissState = rememberDismissState()
 
                 // Handle swipe actions

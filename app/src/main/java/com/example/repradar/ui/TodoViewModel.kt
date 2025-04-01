@@ -11,6 +11,8 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.google.firebase.Timestamp
+import android.util.Log
+
 
 
 class TodoViewModel : ViewModel() {
@@ -26,9 +28,10 @@ class TodoViewModel : ViewModel() {
 
     fun fetchTodos() {
         val userId = auth.currentUser?.uid ?: return
+        Log.d("TodoViewModel", "Current UID: $userId")
 
         db.collection("todos")
-            .whereEqualTo("userId", userId)
+//            .whereEqualTo("userId", userId)
             .addSnapshotListener { snapshot, error ->
                 if (error != null || snapshot == null) {
                     error?.printStackTrace()
@@ -37,6 +40,7 @@ class TodoViewModel : ViewModel() {
 
                 val items = snapshot.documents.mapNotNull { doc ->
                     doc.toObject(TodoItem::class.java)?.copy(
+                        id = doc.id,
                         completedAt = doc.getTimestamp("completedAt") // ✅ Parse from Firestore
                     )
                 }
@@ -53,13 +57,14 @@ class TodoViewModel : ViewModel() {
 
         viewModelScope.launch {
             try {
-                db.collection("todos").add(todoWithUser).await()
-                todos.add(todoWithUser)
+                val docRef = db.collection("todos").add(todoWithUser).await()
+                val todoWithId = todoWithUser.copy(id = docRef.id)
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
     }
+
 
     fun markTodoDone(todo: TodoItem) {
         val userId = auth.currentUser?.uid ?: return
@@ -109,6 +114,10 @@ class TodoViewModel : ViewModel() {
             }
         }
     }
+    fun reset() {
+        todos.clear()
+    }
+
 
 
 

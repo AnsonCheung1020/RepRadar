@@ -30,8 +30,9 @@ data class TodoItem(
     val done: Boolean = false,
     val userId: String = "",
     val id: String = "",
-    val completedAt: Timestamp? = null // ✅ NEW FIELD
+    val completedAt: Timestamp? = null
 )
+
 
 
 // ------------------------------
@@ -191,7 +192,7 @@ fun HomeScreenPreview() {
 // Optional calendar screen
 // ------------------------------
 @Composable
-fun CalendarScreen(userName: String = "User") {
+fun CalendarScreen(userName: String = "User", todoViewModel: TodoViewModel) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -203,7 +204,8 @@ fun CalendarScreen(userName: String = "User") {
         Spacer(modifier = Modifier.height(16.dp))
 
         CalendarViewComposable(
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            todoViewModel = todoViewModel
         )
     }
 }

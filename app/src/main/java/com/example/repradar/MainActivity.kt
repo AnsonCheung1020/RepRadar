@@ -37,6 +37,8 @@ import com.example.repradar.ui.auth.LoginScreen
 import com.example.repradar.ui.auth.RegisterScreen
 import com.example.repradar.ui.profile.ChangePasswordScreen
 import com.example.repradar.ui.profile.EditProfileScreen
+import com.example.repradar.ui.TodoViewModel
+
 import com.google.firebase.FirebaseApp
 
 class MainActivity : ComponentActivity() {
@@ -57,6 +59,7 @@ fun MyApp() {
     val authViewModel: AuthViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel()
+    val todoViewModel: TodoViewModel = viewModel()
 
     val authState by authViewModel.authState.collectAsState()
     val userSettings by settingsViewModel.userSettings.collectAsState()
@@ -198,7 +201,8 @@ fun MyApp() {
                 }
                 composable(NavRoutes.Calendar.route) {
                     CalendarScreen(
-                        userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User"
+                        userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User",
+                        todoViewModel = todoViewModel
                     )
                 }
                 composable(NavRoutes.Settings.route) {
@@ -248,6 +252,7 @@ fun MyApp() {
                         userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User",
                         userEmail = (authState as? AuthState.Authenticated)?.user?.email ?: "user@example.com",
                         onSignOut = {
+                            todoViewModel.reset()
                             authViewModel.signOut()
                         },
                         navController = navController
