@@ -8,4 +8,6 @@ sealed class NavRoutes(val route: String) {
     }
     object Calendar : NavRoutes("calendar")
     object Settings : NavRoutes("settings")
+    object Auth : NavRoutes("auth")
+    object Splash : NavRoutes("splash")
 }
