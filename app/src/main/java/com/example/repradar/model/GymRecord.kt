@@ -21,19 +21,24 @@ data class GymRecord (
     )
 
         // companion obj : class level functions
-    companion object{
-        fun fromDocument(id: String, document: Map<String, Any>): GymRecord{
-            return GymRecord(
-                id =id,
-                userId = document["userId"] as String,
-                trainingType = document["trainingType"] as String,
-                date = document["date"] as Timestamp,
-                duration =document["duration"] as Long,
-                exercises = (document["exercises"] as List<HashMap<String, Any>>).map{Exercise.fromMap(it)}
-
-            )
+        companion object {
+            fun fromDocument(id: String, document: Map<String, Any>): GymRecord {
+                return GymRecord(
+                    id = id,
+                    userId = document["userId"] as? String ?: "",
+                    trainingType = document["trainingType"] as? String ?: "",
+                    date = document["date"] as? Timestamp ?: Timestamp.now(),
+                    duration = (document["duration"] as? Long) ?: 0L,
+                    exercises = (document["exercises"] as? List<Map<String, Any>>)?.mapNotNull {
+                        try {
+                            Exercise.fromMap(it)
+                        } catch (e: Exception) {
+                            null
+                        }
+                    } ?: emptyList()
+                )
+            }
         }
-    }
 }
 data class Exercise(
     val id: String = "",
@@ -51,12 +56,20 @@ data class Exercise(
     companion object {
         fun fromMap(map: Map<String, Any>): Exercise {
             return Exercise(
-                id = map["id"] as String,
-                name = map["name"] as String,
-                type = ExerciseType.valueOf(map["type"] as String),
-                sets = (map["sets"] as List<HashMap<String, Any>>).map {
-                    ExerciseSet.fromMap(it)
-                }
+                id = map["id"] as? String ?: "", // Safe casting
+                name = map["name"] as? String ?: "",
+                type = try {
+                    ExerciseType.valueOf(map["type"] as String)
+                } catch (e: Exception) {
+                    ExerciseType.WORKING_SET
+                },
+                sets = (map["sets"] as? List<Map<String, Any>>)?.mapNotNull {
+                    try {
+                        ExerciseSet.fromMap(it)
+                    } catch (e: Exception) {
+                        null
+                    }
+                } ?: emptyList()
             )
         }
     }
@@ -64,22 +77,35 @@ data class Exercise(
 
 
 
+
 data class ExerciseSet(
+    val id: String = "",
     val setType: SetType = SetType.WARM_UP,
     val reps: Int = 0,
     val weight: Double = 0.0
-){
-    fun toMap()= hashMapOf(
+) {
+    fun toMap() = hashMapOf(
+        "id" to id,
         "setType" to setType.name,
         "reps" to reps,
         "weight" to weight
     )
-    companion object{
-        fun fromMap(map: Map<String, Any>): ExerciseSet{
+
+    companion object {
+        fun fromMap(map: Map<String, Any>): ExerciseSet {
             return ExerciseSet(
-                setType = SetType.valueOf(map["setType"]as String),
-                reps = map["reps"] as Int,
-                weight = map["weight"] as Double
+                id = map["id"] as? String ?: "",
+                setType = try {
+                    SetType.valueOf(map["setType"] as? String ?: "")
+                } catch (e: Exception) {
+                    SetType.WARM_UP
+                },
+                reps = when (val repsValue = map["reps"]) {
+                    is Long -> repsValue.toInt()  // Firestore uses Long for integers
+                    is Int -> repsValue
+                    else -> 0
+                },
+                weight = (map["weight"] as? Double) ?: 0.0
             )
         }
     }

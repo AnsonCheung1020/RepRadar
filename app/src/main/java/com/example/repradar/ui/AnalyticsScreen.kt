@@ -33,18 +33,32 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.rememberNavController
 import com.example.repradar.navigation.NavRoutes
 import androidx.compose.foundation.clickable
+import com.google.firebase.auth.FirebaseAuth
 @Composable
-fun AnalyticsScreen(firestoreRepository: FirestoreRepository = get(), navController: NavController = rememberNavController()) {
+fun AnalyticsScreen(firestoreRepository: FirestoreRepository = get(), navController: NavController = rememberNavController(), userId: String, userName: String) {
     var searchQuery by remember { mutableStateOf("") }
     val workoutLogs = remember { mutableStateListOf<GymRecord>() }
     var showDialog by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
+    // Replace with your actual user ID retrieval (e.g., Firebase Auth)
+    val firebaseAuth = FirebaseAuth.getInstance()
+    val username = userName
+    val userId = firebaseAuth.currentUser?.uid ?: ""
+
+
+
+
 
     fun refreshWorkoutLogs() {
         coroutineScope.launch {
-            val updatedLogs = firestoreRepository.getUserRecords("userId")
-            workoutLogs.clear()
-            workoutLogs.addAll(updatedLogs)
+            try {
+                val updatedLogs = firestoreRepository.getUserRecords(userId)
+                workoutLogs.clear()
+                workoutLogs.addAll(updatedLogs)
+                println("Logs refreshed: ${updatedLogs.size} records found")
+            } catch (e: Exception) {
+                println("Error refreshing logs: ${e.message}")
+            }
         }
     }
 
@@ -57,10 +71,20 @@ fun AnalyticsScreen(firestoreRepository: FirestoreRepository = get(), navControl
             onDismiss = { showDialog = false },
             onSave = { newRecord ->
                 coroutineScope.launch {
-                    firestoreRepository.addGymRecord(newRecord)
-                    refreshWorkoutLogs()
+                    try {
+                        val result = firestoreRepository.addGymRecord(newRecord)
+                        if (result is FirestoreRepository.Resource.Success) {
+                            println("Record added successfully: ${result.data}")
+                            refreshWorkoutLogs()
+                        } else if (result is FirestoreRepository.Resource.Error) {
+                            println("Error adding record: ${result.message}")
+                        }
+                    } catch (e: Exception) {
+                        println("Exception adding record: ${e.message}")
+                    }
                 }
-            }
+            },
+            userId = userId // Pass userId to AddRecordDialog
         )
     }
 
@@ -77,7 +101,7 @@ fun AnalyticsScreen(firestoreRepository: FirestoreRepository = get(), navControl
                     Icon(Icons.Default.Menu, "Menu")
                 }
                 Text(
-                    text = "Welcome Back, Pearl",
+                    text = "Welcome Back, $userName",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Medium
                 )
@@ -121,8 +145,17 @@ fun AnalyticsScreen(firestoreRepository: FirestoreRepository = get(), navControl
                 log = log,
                 onDelete = { recordId ->
                     coroutineScope.launch {
-                        firestoreRepository.deleteRecord(recordId)
-                        refreshWorkoutLogs() // Refresh the list
+                        try {
+                            val result = firestoreRepository.deleteRecord(recordId)
+                            if (result is FirestoreRepository.Resource.Success) {
+                                println("Record deleted successfully")
+                                refreshWorkoutLogs() // Refresh the list
+                            } else if (result is FirestoreRepository.Resource.Error) {
+                                println("Error deleting record: ${result.message}")
+                            }
+                        } catch (e: Exception) {
+                            println("Exception deleting record: ${e.message}")
+                        }
                     }
                 },
                 onClick = {
@@ -133,14 +166,15 @@ fun AnalyticsScreen(firestoreRepository: FirestoreRepository = get(), navControl
         }
     }
 }
-
 @Composable
 fun AddRecordDialog(
     onDismiss: () -> Unit,
-    onSave: (GymRecord) -> Unit
+    onSave: (GymRecord) -> Unit,
+    userId: String
 ) {
     var trainingType by remember { mutableStateOf("") }
     var duration by remember { mutableStateOf("") }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -159,19 +193,27 @@ fun AddRecordDialog(
                     label = { Text("Duration (minutes)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
+                errorMessage?.let {
+                    Text(text = it, color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    val newRecord = GymRecord(
-                        userId = "userId", // Replace with actual user ID
-                        trainingType = trainingType,
-                        duration = duration.toLong(),
-                        exercises = listOf() // Add default exercises if needed
-                    )
-                    onSave(newRecord)
-                    onDismiss()
+                    try {
+                        val durationLong = duration.toLong()
+                        val newRecord = GymRecord(
+                            userId = userId,
+                            trainingType = trainingType,
+                            duration = durationLong,
+                            exercises = listOf()
+                        )
+                        onSave(newRecord)
+                        onDismiss()
+                    } catch (e: NumberFormatException) {
+                        errorMessage = "Please enter a valid number for duration"
+                    }
                 }
             ) {
                 Text("Save")
@@ -184,7 +226,6 @@ fun AddRecordDialog(
         }
     )
 }
-
 @Composable
 fun WorkoutLogItem(log: GymRecord, onDelete: (String) -> Unit, onClick: () -> Unit) {
     Card(

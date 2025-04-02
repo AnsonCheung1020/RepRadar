@@ -27,13 +27,17 @@ class FirestoreRepository @Inject constructor(
         return try {
             val documents = recordsCollection
                 .whereEqualTo("userId", userId)
-                .orderBy("date", Query.Direction.DESCENDING)
                 .get()
                 .await()
                 .documents
-
-            documents.map { doc ->
-                GymRecord.fromDocument(doc.id, doc.data!!)
+// mapNotNull doesn’t mean “map values that aren’t null and discard the nulls.” It means, “apply the transformation and map the transformations that are not nulls.
+            documents.mapNotNull { doc ->
+                try {
+                    GymRecord.fromDocument(doc.id, doc.data!!)
+                } catch (e: Exception) {
+                    println("Error parsing doc ${doc.id}: ${e.message}")
+                    null
+                }
             }
         } catch (e: Exception) {
             emptyList()
@@ -59,26 +63,92 @@ class FirestoreRepository @Inject constructor(
     }
 
     suspend fun addExercise(workoutLogId: String, exercise: Exercise) {
-        val workoutLogRef = firestore.collection("workoutLogs").document(workoutLogId)
-        workoutLogRef.update("exercises", FieldValue.arrayUnion(exercise.toMap()))
+        try {
+            val document = recordsCollection.document(workoutLogId)
+            val snapshot = document.get().await()
+            val exercises = snapshot.get("exercises") as? List<Map<String, Any>> ?: emptyList()
+
+            val newExercise = exercise.copy(
+                id = firestore.collection("temp").document().id // Generate a unique ID for the new exercise
+            )
+
+            val updatedExercises = exercises + newExercise.toMap()
+
+            document.update("exercises", updatedExercises)
+        } catch (e: Exception) {
+            println("Error adding exercise: ${e.message}")
+        }
     }
 
     suspend fun addSet(workoutLogId: String, exerciseId: String, set: ExerciseSet) {
-        val workoutLogRef = firestore.collection("workoutLogs").document(workoutLogId)
-        val workoutLog = workoutLogRef.get().await().toObject(GymRecord::class.java)
-        workoutLog?.let {
-            val exercise = it.exercises.find { it.id == exerciseId }
-            exercise?.let { ex ->
-                val updatedSets = ex.sets.toMutableList().apply { add(set) }
-                val updatedExercise = ex.copy(sets = updatedSets)
-                val updatedExercises = it.exercises.toMutableList().apply {
-                    remove(ex)
-                    add(updatedExercise)
+        try {
+            firestore.runTransaction { transaction ->
+                val docRef = recordsCollection.document(workoutLogId)
+                val snapshot = transaction.get(docRef)
+                val exercises = snapshot.get("exercises") as? List<Map<String, Any>> ?: emptyList()
+
+                val updatedExercises = exercises.map { exMap ->
+                    val currentEx = Exercise.fromMap(exMap)
+                    if (currentEx.id == exerciseId) {
+                        currentEx.copy(
+                            sets = currentEx.sets + set
+                        ).toMap()
+                    } else {
+                        exMap
+                    }
                 }
-                val updatedWorkoutLog = it.copy(exercises = updatedExercises)
-                workoutLogRef.set(updatedWorkoutLog)
-            }
+
+                transaction.update(docRef, "exercises", updatedExercises)
+            }.await()
+        } catch (e: Exception) {
+            println("Error adding set: ${e.message}")
         }
+    }
+    suspend fun deleteExercise(workoutLogId: String, exerciseId: String) {
+        try {
+            firestore.runTransaction { transaction ->
+                val docRef = recordsCollection.document(workoutLogId)
+                val snapshot = transaction.get(docRef)
+                val exercises = snapshot.get("exercises") as? List<Map<String, Any>> ?: emptyList()
+
+                val updatedExercises = exercises.filterNot { exMap ->
+                    val currentEx = Exercise.fromMap(exMap)
+                    currentEx.id == exerciseId
+                }
+
+                transaction.update(docRef, "exercises", updatedExercises)
+            }.await()
+        } catch (e: Exception) {
+            println("Error deleting exercise: ${e.message}")
+        }
+    }
+
+    suspend fun deleteSet(workoutLogId: String, exerciseId: String, setId: String) {
+        try {
+            firestore.runTransaction { transaction ->
+                val docRef = recordsCollection.document(workoutLogId)
+                val snapshot = transaction.get(docRef)
+                val exercises = snapshot.get("exercises") as? List<Map<String, Any>> ?: emptyList()
+
+                val updatedExercises = exercises.map { exMap ->
+                    val currentEx = Exercise.fromMap(exMap)
+                    if (currentEx.id == exerciseId) {
+                        currentEx.copy(
+                            sets = currentEx.sets.filterNot { it.id == setId }
+                        ).toMap()
+                    } else {
+                        exMap
+                    }
+                }
+
+                transaction.update(docRef, "exercises", updatedExercises)
+            }.await()
+        } catch (e: Exception) {
+            println("Error deleting set: ${e.message}")
+        }
+    }
+    fun generateUniqueId(): String {
+        return firestore.collection("_").document().id
     }
 
     sealed class Resource<T>(val data: T? = null, val message: String? = null) {

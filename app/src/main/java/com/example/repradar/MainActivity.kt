@@ -49,13 +49,13 @@ class MainActivity : ComponentActivity() {
         FirebaseApp.initializeApp(this)
 
         setContent {
-            MyApp()
+            MyAppContent()
         }
     }
 }
 
 @Composable
-fun MyApp() {
+fun MyAppContent() {
     val authViewModel: AuthViewModel = viewModel()
     val settingsViewModel: SettingsViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel()
@@ -191,13 +191,20 @@ fun MyApp() {
                 }
                 composable(NavRoutes.Analytics.route) {
                     AnalyticsScreen(
-                        userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User"
+                        navController = navController,
+                        userId = (authState as? AuthState.Authenticated)?.user?.uid ?: "",
+                        userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User",
                     )
                 }
-                composable(NavRoutes.Tracking.route) {
-                    TrackingScreen(
-                        userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User"
-                    )
+                composable(NavRoutes.Tracking.route) { backStackEntry ->
+                    val workoutLogId = backStackEntry.arguments?.getString("workoutLogId")
+                    if (workoutLogId != null) {
+                        TrackingScreen(navController = navController, workoutLogId = workoutLogId,
+                            userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User",)
+                    } else {
+                        // Handle the case where workoutLogId is null
+                        Text("Error: Workout Log ID is missing")
+                    }
                 }
                 composable(NavRoutes.Calendar.route) {
                     CalendarScreen(

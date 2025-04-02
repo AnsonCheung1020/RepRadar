@@ -1,4 +1,3 @@
-// app/src/main/java/com/example/repradar/ui/TrackingScreen.kt
 package com.example.repradar.ui
 
 import androidx.compose.animation.AnimatedVisibility
@@ -27,8 +26,9 @@ import org.koin.androidx.compose.get
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 
+
 @Composable
-fun TrackingScreen(navController: NavController, workoutLogId: String, firestoreRepository: FirestoreRepository = get()) {
+fun TrackingScreen(navController: NavController, workoutLogId: String, firestoreRepository: FirestoreRepository = get(), userName: String) {
     var timeRunning by remember { mutableStateOf(false) }
     var time by remember { mutableStateOf(0L) }
     var workoutLog by remember { mutableStateOf<GymRecord?>(null) }
@@ -36,6 +36,7 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
     var showAddSetDialog by remember { mutableStateOf(false) }
     var currentExerciseId by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
+    val username = userName
 
     fun reloadWorkoutLog() {
         coroutineScope.launch {
@@ -56,6 +57,7 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
         }
     }
 
+
     if (showAddExerciseDialog) {
         AddExerciseDialog(
             onDismiss = { showAddExerciseDialog = false },
@@ -64,6 +66,7 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
                     val newExercise = Exercise(name = exerciseName, sets = listOf())
                     firestoreRepository.addExercise(workoutLogId, newExercise)
                     reloadWorkoutLog() // Update state
+                    showAddExerciseDialog = false
                 }
             }
         )
@@ -72,11 +75,16 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
     if (showAddSetDialog) {
         AddSetDialog(
             onDismiss = { showAddSetDialog = false },
-            onSave = { weight, reps ->
+            onSave = { weight, reps, setType ->
                 coroutineScope.launch {
-                    val newSet = ExerciseSet(weight = weight.toDouble(), reps = reps, setType = SetType.REGULAR_SET)
+                    val newSet = ExerciseSet(
+                        id = firestoreRepository.generateUniqueId(),
+                        weight = weight,
+                        reps = reps,
+                        setType = setType)
                     firestoreRepository.addSet(workoutLogId, currentExerciseId, newSet)
                     reloadWorkoutLog() // Update state
+                    showAddSetDialog = false
                 }
             }
         )
@@ -100,7 +108,7 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
                     Icon(Icons.Default.ArrowBack, "Back")
                 }
                 Text(
-                    text = "Welcome Back, Pearl",
+                    text = "Welcome Back, $username",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Medium
                 )
@@ -167,11 +175,21 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
-                                IconButton(onClick = {
-                                    currentExerciseId = exercise.id
-                                    showAddSetDialog = true
-                                }) {
-                                    Icon(Icons.Default.Add, "Add set")
+                                Row {
+                                    IconButton(onClick = {
+                                        currentExerciseId = exercise.id
+                                        showAddSetDialog = true
+                                    }) {
+                                        Icon(Icons.Default.Add, "Add set")
+                                    }
+                                    IconButton(onClick = {
+                                        coroutineScope.launch {
+                                            firestoreRepository.deleteExercise(workoutLogId, exercise.id)
+                                            reloadWorkoutLog()
+                                        }
+                                    }) {
+                                        Icon(Icons.Default.Delete, "Delete exercise")
+                                    }
                                 }
                             }
 
@@ -180,85 +198,45 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
                             // Warm-up Sets
                             ExerciseSetSection(
                                 title = "Warm-up set",
-                                sets = exercise.sets.filter { it.setType == SetType.WARM_UP }
+                                sets = exercise.sets.filter { it.setType == SetType.WARM_UP },
+                                onDeleteSet = { setId ->
+                                    coroutineScope.launch {
+                                        firestoreRepository.deleteSet(
+                                            workoutLogId = workoutLogId,
+                                            exerciseId = exercise.id,
+                                            setId = setId
+                                        )
+                                        reloadWorkoutLog()
+                                    }
+                                }
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            // Working Sets
+                            ExerciseSetSection(
+                                title = "Working set",
+                                sets = exercise.sets.filter { it.setType != SetType.WARM_UP },
+                                onDeleteSet = { setId ->
+                                    coroutineScope.launch {
+                                        firestoreRepository.deleteSet(
+                                            workoutLogId = workoutLogId,
+                                            exerciseId = exercise.id,
+                                            setId = setId
+                                        )
+                                        reloadWorkoutLog()
+                                    }
+                                }
                             )
 
                             Spacer(modifier = Modifier.height(16.dp))
 
                             // Working Sets
-                            ExerciseSetSection(
-                                title = "Working Set",
-                                sets = exercise.sets.filter { it.setType == SetType.REGULAR_SET }
-                            )
+
                         }
                     }
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-        }
-    }
-}
-@Composable
-fun ExerciseSetSection(
-    title: String,
-    sets: List<ExerciseSet>
-) {
-    Column {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium
-            )
-            IconButton(onClick = { /* Add set logic */ }) {
-                Icon(Icons.Default.Add, "Add set")
-            }
-        }
 
-        sets.forEachIndexed { index, set ->
-            ExerciseSetItem(set = set, index = index)
-        }
-    }
-}
-
-@Composable
-fun ExerciseSetItem(
-    set: ExerciseSet,
-    index: Int
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "${index + 1}",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = "${set.weight}lbs",
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = "${set.reps} reps",
-                style = MaterialTheme.typography.titleMedium
-            )
         }
     }
 }
@@ -303,10 +281,13 @@ fun AddExerciseDialog(
 @Composable
 fun AddSetDialog(
     onDismiss: () -> Unit,
-    onSave: (Int, Int) -> Unit
+    onSave: (Double, Int, SetType) -> Unit
 ) {
     var weight by remember { mutableStateOf("") }
     var reps by remember { mutableStateOf("") }
+    var expanded by remember { mutableStateOf(false) }
+    var selectedSetType by remember { mutableStateOf(SetType.WARM_UP) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -326,13 +307,51 @@ fun AddSetDialog(
                     label = { Text("Reps") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
+                Spacer(modifier = Modifier.height(8.dp))
+                Box {
+                    TextField(
+                        value = selectedSetType.name,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Set Type") },
+                        trailingIcon = {
+                            IconButton(onClick = { expanded = !expanded }) {
+                                Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    DropdownMenu(
+                        expanded = expanded,
+                        onDismissRequest = { expanded = false }
+                    ) {
+                        SetType.values().forEach { setType ->
+                            DropdownMenuItem(
+                                onClick = {
+                                    selectedSetType = setType
+                                    expanded = false
+                                },
+                                text = { Text(setType.name) }
+                            )
+                        }
+                    }
+                }
+                errorMessage?.let {
+                    Text(text = it, color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    onSave(weight.toInt(), reps.toInt())
-                    onDismiss()
+                    try {
+                        val weightDouble = weight.toDouble()
+                        val repsInt = reps.toInt()
+                        onSave(weightDouble, repsInt, selectedSetType)
+                        onDismiss()
+                    } catch (e: NumberFormatException) {
+                        errorMessage = "Please enter valid numbers for weight and reps"
+                    }
                 }
             ) {
                 Text("Save")
@@ -344,4 +363,39 @@ fun AddSetDialog(
             }
         }
     )
+}
+@Composable
+fun ExerciseSetSection(title: String, sets: List<ExerciseSet>, onDeleteSet: (String) -> Unit) {
+    Column {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold
+        )
+        sets.forEach { set ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = "Weight: ${set.weight} lbs",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Text(
+                        text = "Reps: ${set.reps}",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Row {
+                    IconButton(onClick = { onDeleteSet(set.id) }) {
+                        Icon(Icons.Default.Delete, "Delete set")
+                    }
+                }
+            }
+        }
+    }
 }

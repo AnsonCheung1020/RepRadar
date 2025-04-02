@@ -1,20 +1,20 @@
-package com.example.repradar.ui
-
-import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import com.example.repradar.model.GymRecord
 
 @Composable
-fun WorkoutLogItem(log: WorkoutLog) {
+fun WorkoutLogItem(log: GymRecord, onDelete: (String) -> Unit, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .clickable { onClick() },
         elevation = CardDefaults.cardElevation(4.dp)
     ) {
         Row(modifier = Modifier.padding(18.dp)) {
@@ -23,28 +23,23 @@ fun WorkoutLogItem(log: WorkoutLog) {
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = log.title,
+                    text = log.trainingType,
                     style = MaterialTheme.typography.titleMedium
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = log.date,
+                    text = log.date.toDate().toString(),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Duration: ${log.duration}")
-                Text("Exercises: ${log.exercises}")
+                Text("Duration: ${log.duration} minutes")
+                Text("Exercises: ${log.exercises.size}")
             }
             Spacer(modifier = Modifier.width(16.dp))
-            Image(
-                painter = painterResource(id = log.imageID),
-                contentDescription = "image",
-                modifier = Modifier
-                    .size(90.dp)
-                    .clip(RoundedCornerShape(8.dp)),
-                contentScale = ContentScale.Crop
-            )
+            IconButton(onClick = { onDelete(log.id) }) {
+                Icon(Icons.Default.Delete, contentDescription = "Delete")
+            }
         }
     }
 }
