@@ -2,6 +2,8 @@ package com.example.repradar.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -17,12 +19,11 @@ import com.example.repradar.settings.UserSettings
 import com.example.repradar.ui.TodoViewModel
 import androidx.compose.ui.Alignment
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
 
 // ------------------------------
 // Data class representing a To-Do item (Firestore-compatible)
 // ------------------------------
-
-
 data class TodoItem(
     val title: String = "",
     val description: String = "",
@@ -32,8 +33,6 @@ data class TodoItem(
     val id: String = "",
     val completedAt: Timestamp? = null
 )
-
-
 
 // ------------------------------
 // HomeScreen with NavHost & ViewModel
@@ -60,6 +59,22 @@ fun HomeScreen(
                 navController = navController,
                 todoViewModel = todoViewModel
             )
+        }
+
+        composable("calendar") {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                WelcomeBar(userName = userName)
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                CalendarViewComposable(
+                    modifier = Modifier.weight(1f),
+                    todoViewModel = todoViewModel
+                )
+            }
         }
     }
 }
