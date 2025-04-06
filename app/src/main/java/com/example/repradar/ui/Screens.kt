@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
@@ -20,6 +21,8 @@ import com.example.repradar.ui.TodoViewModel
 import androidx.compose.ui.Alignment
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import java.text.SimpleDateFormat
+import java.util.*
 
 // ------------------------------
 // Data class representing a To-Do item (Firestore-compatible)
@@ -31,7 +34,8 @@ data class TodoItem(
     val done: Boolean = false,
     val userId: String = "",
     val id: String = "",
-    val completedAt: Timestamp? = null
+    val completedAt: Timestamp? = null,
+    val dueDate: Long = Calendar.getInstance().timeInMillis // Default to current time
 )
 
 // ------------------------------
@@ -82,6 +86,7 @@ fun HomeScreen(
 // ------------------------------
 // Add-todo screen with time dropdown
 // ------------------------------
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddTodoScreen(
@@ -93,6 +98,12 @@ fun AddTodoScreen(
     var time by remember { mutableStateOf("") }
     var isSaving by remember { mutableStateOf(false) }
 
+    // Date selection state
+    val calendar = remember { Calendar.getInstance() }
+    var selectedDate by remember { mutableStateOf(calendar.timeInMillis) }
+    var showDatePicker by remember { mutableStateOf(false) }
+    val dateFormatter = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+
     val timeOptions = remember {
         buildList {
             for (hour in 0..23) {
@@ -102,6 +113,35 @@ fun AddTodoScreen(
         }
     }
     var expanded by remember { mutableStateOf(false) }
+
+    // Date picker dialog
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = selectedDate
+        )
+
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let {
+                        // Add one day to correct the timezone offset
+                        selectedDate = it + 86400000 // Add 24 hours
+                    }
+                    showDatePicker = false
+                }) {
+                    Text("OK")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text("Cancel")
+                }
+            }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
 
     Column(modifier = Modifier.padding(16.dp)) {
         Text(
@@ -125,6 +165,27 @@ fun AddTodoScreen(
             onValueChange = { description = it },
             label = { Text("Description") },
             modifier = Modifier.fillMaxWidth()
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Date selection field
+        OutlinedTextField(
+            // Adjust the display date by adding one day to the selected date
+            value = dateFormatter.format(Date(selectedDate + 86400000)), // Add 24 hours (86,400,000 ms)
+            onValueChange = { },
+            readOnly = true,
+            label = { Text("Date") },
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Default.DateRange,
+                    contentDescription = "Select date",
+                    modifier = Modifier.clickable { showDatePicker = true }
+                )
+            },
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { showDatePicker = true }
         )
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -181,12 +242,23 @@ fun AddTodoScreen(
                 onClick = {
                     if (title.isNotEmpty() && description.isNotEmpty() && time.isNotEmpty()) {
                         isSaving = true
-                        val newTodo = TodoItem(title, description, time)
+
+                        // Add an extra day to the dueDate before normalizing to fix the "day-before" issue
+                        val adjustedDate = selectedDate + 86400000 // Add 24 hours (one day) to fix timezone offset
+                        val normalizedDate = todoViewModel.normalizeDate(adjustedDate)
+
+                        val newTodo = TodoItem(
+                            title = title,
+                            description = description,
+                            time = time,
+                            dueDate = normalizedDate
+                        )
+
                         todoViewModel.addTodo(newTodo)
                         navController.popBackStack()
                     }
                 },
-                enabled = !isSaving
+                enabled = !isSaving && title.isNotEmpty() && description.isNotEmpty() && time.isNotEmpty()
             ) {
                 Text(if (isSaving) "Saving..." else "Save")
             }
