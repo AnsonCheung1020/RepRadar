@@ -12,8 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.google.firebase.Timestamp
 import android.util.Log
-
-
+import java.util.*
 
 class TodoViewModel : ViewModel() {
     private val db = FirebaseFirestore.getInstance()
@@ -24,6 +23,18 @@ class TodoViewModel : ViewModel() {
 
     init {
         fetchTodos()
+    }
+
+    // Standard date normalization function
+    fun normalizeDate(timestamp: Long): Long {
+        val cal = Calendar.getInstance().apply {
+            timeInMillis = timestamp
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return cal.timeInMillis
     }
 
     fun fetchTodos() {
@@ -117,8 +128,4 @@ class TodoViewModel : ViewModel() {
     fun reset() {
         todos.clear()
     }
-
-
-
-
 }
