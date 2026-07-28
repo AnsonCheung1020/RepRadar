@@ -20,6 +20,7 @@ data class GymRecord (
         "exercises" to exercises.map {it.toMap()}
     )
 
+
         // companion obj : class level functions
         companion object {
             fun fromDocument(id: String, document: Map<String, Any>): GymRecord {

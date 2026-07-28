@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
@@ -25,18 +26,28 @@ import kotlinx.coroutines.launch
 import org.koin.androidx.compose.get
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.navigation.NavGraph.Companion.findStartDestination
 
-
+// remember is used in Jetpack Compose to store state that survives reompositions of a composable function -> used inside a composable function
 @Composable
-fun TrackingScreen(navController: NavController, workoutLogId: String, firestoreRepository: FirestoreRepository = get(), userName: String) {
-    var timeRunning by remember { mutableStateOf(false) }
-    var time by remember { mutableStateOf(0L) }
+fun TrackingScreen(navController: NavController, workoutLogId: String, firestoreRepository: FirestoreRepository = get(), userName: String, trackingViewModel: TrackingViewModel) {
+    val time = trackingViewModel.time
     var workoutLog by remember { mutableStateOf<GymRecord?>(null) }
     var showAddExerciseDialog by remember { mutableStateOf(false) }
     var showAddSetDialog by remember { mutableStateOf(false) }
     var currentExerciseId by remember { mutableStateOf("") }
     val coroutineScope = rememberCoroutineScope()
     val username = userName
+// navigate to "progress" and at the same time remove TrackingScreen from back stack to avoid overlapping of screens
+    if (workoutLogId == "default") {
+        // LaunchedEffect will ensure the navigation logic will only executed once
+        LaunchedEffect(Unit) {
+            navController.navigate("progress") {
+                popUpTo(navController.graph.findStartDestination().id) { inclusive = true }
+            }
+        }
+        return
+    }
 
     fun reloadWorkoutLog() {
         coroutineScope.launch {
@@ -48,14 +59,7 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
         reloadWorkoutLog()
     }
 
-    LaunchedEffect(timeRunning) {
-        if (timeRunning) {
-            while (true) {
-                delay(1000L)
-                time++
-            }
-        }
-    }
+
 
 
     if (showAddExerciseDialog) {
@@ -126,27 +130,31 @@ fun TrackingScreen(navController: NavController, workoutLogId: String, firestore
         }
         // Timer Section
         item {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                FilledTonalButton(
-                    onClick = { timeRunning = !timeRunning },
-                    modifier = Modifier.fillMaxWidth(0.8f),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    Text(
-                        text = if (timeRunning) "Press to stop the timer" else "Press to start the timer",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
+            Column(modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp)
+            , horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
                     text = String.format("%02d:%02d", time / 60, time % 60),
                     style = MaterialTheme.typography.displayLarge
                 )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Row(horizontalArrangement = Arrangement.SpaceEvenly) {
+                    Button(onClick = { trackingViewModel.startStopwatch() }) {
+                        Text("Start")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+
+                    Button(onClick = { trackingViewModel.stopStopwatch() }) {
+                        Text("Stop")
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = { trackingViewModel.resetStopwatch() }) {
+                        Text("Reset")
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -311,7 +319,7 @@ fun AddSetDialog(
                 Box {
                     TextField(
                         value = selectedSetType.name,
-                        onValueChange = {},
+                        onValueChange = {}, // as we change by scrolling but not inputting
                         readOnly = true,
                         label = { Text("Set Type") },
                         trailingIcon = {
@@ -326,7 +334,7 @@ fun AddSetDialog(
                         onDismissRequest = { expanded = false }
                     ) {
                         SetType.values().forEach { setType ->
-                            DropdownMenuItem(
+                            DropdownMenuItem( //make each setTyoe as the option in dropdown menu
                                 onClick = {
                                     selectedSetType = setType
                                     expanded = false

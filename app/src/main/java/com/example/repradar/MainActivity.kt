@@ -1,5 +1,7 @@
 package com.example.repradar
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,6 +15,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -30,6 +34,7 @@ import com.example.repradar.ui.AnalyticsScreen
 import com.example.repradar.ui.CalendarScreen
 import com.example.repradar.ui.HomeScreen
 import com.example.repradar.ui.TrackingScreen
+import com.example.repradar.ui.ProgressScreen
 import com.example.repradar.ui.theme.MyApplicationTheme
 import com.example.repradar.ui.SettingsScreen
 import com.example.repradar.ui.auth.ForgotPasswordScreen
@@ -38,12 +43,27 @@ import com.example.repradar.ui.auth.RegisterScreen
 import com.example.repradar.ui.profile.ChangePasswordScreen
 import com.example.repradar.ui.profile.EditProfileScreen
 import com.example.repradar.ui.TodoViewModel
-
+import com.example.repradar.ui.TrackingViewModel
+import com.example.repradar.ui.AddProgressScreen
+import com.example.repradar.ui.OneRepMaxScreen
+import com.example.repradar.ui.ProgressData
+import com.example.repradar.ui.OneRepMax
+import com.example.repradar.ui.ProgressViewModel
+import com.example.repradar.ui.CameraScreen
+import androidx.compose.ui.platform.LocalContext
 import com.google.firebase.FirebaseApp
+// Logcat window in Android Studio helps you debug your app by displaying logs from your device in real time
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // assume users will accepts -> if not need a complete version
+        if(!hasRequiredPermissions()){
+            ActivityCompat.requestPermissions(
+                this, CAMERAX_PERMISSIONS,0
+            )
+        }
 
         // Initialize Firebase
         FirebaseApp.initializeApp(this)
@@ -52,7 +72,29 @@ class MainActivity : ComponentActivity() {
             MyAppContent()
         }
     }
+
+    private fun hasRequiredPermissions(): Boolean{
+        return CAMERAX_PERMISSIONS.all{
+            ContextCompat.checkSelfPermission(
+                applicationContext,
+                it
+            ) == PackageManager.PERMISSION_GRANTED
+        }
+    }
+
+
+    // request camera permission from users
+    companion object{
+        private val CAMERAX_PERMISSIONS = arrayOf(
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO,
+        )
+    }
+
+
+
 }
+
 
 @Composable
 fun MyAppContent() {
@@ -60,7 +102,8 @@ fun MyAppContent() {
     val settingsViewModel: SettingsViewModel = viewModel()
     val profileViewModel: ProfileViewModel = viewModel()
     val todoViewModel: TodoViewModel = viewModel()
-
+    val trackingViewModel: TrackingViewModel = viewModel()
+    val progressViewModel: ProgressViewModel = viewModel()
     val authState by authViewModel.authState.collectAsState()
     val userSettings by settingsViewModel.userSettings.collectAsState()
 
@@ -128,6 +171,18 @@ fun MyAppContent() {
                                 label = { Text(item.label) },
                                 selected = currentRoute == item.route,
                                 onClick = {
+                                    if (item == BottomNavItem.Tracking) {
+                                        navController.navigate(NavRoutes.Tracking.createRoute("default")) {
+                                            popUpTo(navController.graph.findStartDestination().id) {
+                                                saveState = true
+                                            }
+                                            launchSingleTop = true
+                                            restoreState = true
+
+                                        }
+                                    }
+
+                                    else{
                                     navController.navigate(item.route) {
                                         popUpTo(navController.graph.findStartDestination().id) {
                                             saveState = true
@@ -135,6 +190,7 @@ fun MyAppContent() {
                                         launchSingleTop = true
                                         restoreState = true
                                     }
+                                }
                                 }
                             )
                         }
@@ -194,13 +250,14 @@ fun MyAppContent() {
                         navController = navController,
                         userId = (authState as? AuthState.Authenticated)?.user?.uid ?: "",
                         userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User",
+                        trackingViewModel= trackingViewModel
                     )
                 }
                 composable(NavRoutes.Tracking.route) { backStackEntry ->
                     val workoutLogId = backStackEntry.arguments?.getString("workoutLogId")
                     if (workoutLogId != null) {
                         TrackingScreen(navController = navController, workoutLogId = workoutLogId,
-                            userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User",)
+                            userName = (authState as? AuthState.Authenticated)?.user?.displayName ?: "User", trackingViewModel= trackingViewModel )
                     } else {
                         // Handle the case where workoutLogId is null
                         Text("Error: Workout Log ID is missing")
@@ -288,6 +345,66 @@ fun MyAppContent() {
                 composable(NavRoutes.Splash.route) {
                     Text("Loading...")
                 }
+                composable(NavRoutes.Progress.route) {
+                    val progressViewModel: ProgressViewModel = viewModel()
+                    ProgressScreen(
+                        progressViewModel = progressViewModel,
+                        navController = navController,
+
+                    )
+                }
+
+                composable(NavRoutes.AddProgress.route) {
+
+                    val progressData by progressViewModel.currentProgressData.collectAsState()
+
+                    AddProgressScreen(
+                        navController = navController,
+                        onSave = { newData ->
+                            progressViewModel.updateProgressData(newData)
+                            navController.navigate(NavRoutes.OneRepMax.route)
+
+
+
+                        }
+                    )
+                }
+                // they should share same ViewModel for consistent data
+
+                composable(NavRoutes.OneRepMax.route) {
+
+                    val progressData by progressViewModel.currentProgressData.collectAsState()
+                    val context = LocalContext.current
+
+                    OneRepMaxScreen(
+                        navController = navController,
+                        initialValues = progressData.oneRepMax,
+                        onSave = { newMax ->
+                            progressViewModel.updateOneRepMax(newMax)
+                            progressViewModel.saveProgressEntry(context)
+                            navController.navigate(NavRoutes.Progress.route)
+                            }
+                    )
+                }
+
+                composable(NavRoutes.CameraScreen.route){
+                    CameraScreen(
+                        onNavigateBack = {navController.navigateUp()},
+                        onPhotoTaken = { uri ->
+                            progressViewModel.setProgressPhoto(uri)
+                            navController.navigateUp()
+
+                        }
+
+
+                    )
+                }
+
+
+
+
+
+
             }
         }
     }

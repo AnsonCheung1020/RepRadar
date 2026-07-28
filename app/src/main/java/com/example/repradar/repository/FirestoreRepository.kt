@@ -7,13 +7,23 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.Query
 import kotlinx.coroutines.tasks.await
-import javax.inject.Inject
+import com.example.repradar.ui.ProgressEntry
+import javax.inject.Inject //  inject dependencies (e.g., FirebaseFirestore) into a class
+import android.content.Context
+import android.net.Uri
+import com.google.firebase.storage.FirebaseStorage
+
+
+
 
 class FirestoreRepository @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
     private val recordsCollection = firestore.collection("gym_records")
 
+    private val storage = FirebaseStorage.getInstance()
+
+    // suspend fun can be paused and resumed -> use as coroutines for perform asynchronous or long-running tasks without blocking the thread.
     suspend fun addGymRecord(record: GymRecord): Resource<String> {
         return try {
             val document = recordsCollection.add(record.toDocument()).await()
@@ -77,8 +87,14 @@ class FirestoreRepository @Inject constructor(
             document.update("exercises", updatedExercises)
         } catch (e: Exception) {
             println("Error adding exercise: ${e.message}")
+
+
         }
     }
+
+
+
+
 
     suspend fun addSet(workoutLogId: String, exerciseId: String, set: ExerciseSet) {
         try {
@@ -122,6 +138,7 @@ class FirestoreRepository @Inject constructor(
             println("Error deleting exercise: ${e.message}")
         }
     }
+    // if delete use Id to delete rather than the whole object
 
     suspend fun deleteSet(workoutLogId: String, exerciseId: String, setId: String) {
         try {
@@ -147,6 +164,87 @@ class FirestoreRepository @Inject constructor(
             println("Error deleting set: ${e.message}")
         }
     }
+    // groupBy() takes a lambda function and returns a Map
+    suspend fun getGroupedRecordByTrainingType(userId: String): Map<String, List<GymRecord>> {
+        val records = getUserRecords(userId)
+        return records.groupBy { it.trainingType }
+    }
+
+    suspend fun addProgressEntry(userId:String, progressEntry: ProgressEntry): Boolean{
+        return try{
+            firestore.collection("users")
+                .document(userId)
+                .collection("progress")
+                .add(progressEntry)
+                .await()
+            true
+        } catch(e:Exception){
+            e.printStackTrace()
+            false
+        }
+
+    }
+
+    suspend fun getProgressEntry(userId: String): List<ProgressEntry>{
+        return try {
+            val snapshot = firestore.collection("users")
+                .document(userId)
+                .collection("progress")
+                .get()
+                .await()
+
+            //snapshot.toObjects(ProgressEntry::class.java) this is wrong as it does not match the unique identifer for each progress
+            snapshot.documents.map{ doc ->
+                doc.toObject(ProgressEntry::class.java)?.copy(id = doc.id) ?: ProgressEntry()
+
+            }
+
+        } catch(e:Exception){
+            e.printStackTrace()
+            emptyList()
+        }
+
+    }
+    // delete the ProgressEntry based on the progressEntryID
+    suspend fun deleteProgressEntry(userId: String, progressEntryId: String): Boolean{
+        return try{
+            firestore.collection("users")
+                .document(userId)
+                .collection("progress")
+                .document(progressEntryId)
+                .delete()
+                .await()
+            true // due to returning boolean
+        } catch(e:Exception){
+            e.printStackTrace()
+            false
+        }
+    }
+
+    suspend fun uploadProgressPhoto(userId: String, photoUri: Uri, context: Context): String?{
+        return try{
+            val photoRef = storage.reference
+                .child("progress_photos")
+                .child(userId)
+                .child("${System.currentTimeMillis()}.jpg")
+
+            val uploadTask = photoRef.putFile(photoUri)
+            val result = uploadTask.await()
+
+            // get download URL
+            photoRef.downloadUrl.await().toString()
+        }catch(e:Exception){
+            e.printStackTrace()
+            null
+        }
+
+
+    }
+
+
+
+
+    // for adding new set to existing exercise usage.
     fun generateUniqueId(): String {
         return firestore.collection("_").document().id
     }
